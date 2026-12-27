@@ -132,10 +132,10 @@ function updateRoadSegment(s,startZ){
 for(let i=0;i<SEGMENT_COUNT;i++)roadSegments.push(makeRoadSegment(i,i*SEGMENT));
 
 // Optional side roads: each fork peels away from the main road and merges back.
-const BRANCH_LENGTH=220,BRANCH_INTERVAL=1150,BRANCH_WIDTH=6.4,BRANCH_ROWS=44;
+const BRANCH_LENGTH=250,BRANCH_INTERVAL=1150,BRANCH_WIDTH=6.4,BRANCH_ROWS=44;
 function branchOffsetAt(branch,z){
   const t=Math.max(0,Math.min(1,(z-branch.startZ)/BRANCH_LENGTH));
-  return branch.side*(ROAD_W/2-3.1+16*Math.sin(Math.PI*t));
+  return branch.side*(ROAD_W/2-3.1+10*Math.sin(Math.PI*t));
 }
 function updateBranchMesh(branch,startZ,side){
   branch.startZ=startZ;branch.side=side;
@@ -143,8 +143,8 @@ function updateBranchMesh(branch,startZ,side){
   let k=0;
   for(let r=0;r<=BRANCH_ROWS;r++){
     const t=r/BRANCH_ROWS,z=startZ+BRANCH_LENGTH*t;
-    const offset=side*(ROAD_W/2-3.1+16*Math.sin(Math.PI*t));
-    const slope=curveSlope(z)+side*16*Math.PI/BRANCH_LENGTH*Math.cos(Math.PI*t);
+    const offset=side*(ROAD_W/2-3.1+10*Math.sin(Math.PI*t));
+    const slope=curveSlope(z)+side*10*Math.PI/BRANCH_LENGTH*Math.cos(Math.PI*t);
     const yaw=Math.atan(slope),rightX=Math.cos(yaw),rightZ=-Math.sin(yaw);
     for(const across of [-BRANCH_WIDTH/2,BRANCH_WIDTH/2]){
       positions[k++]=curveX(z)+offset+rightX*across;
@@ -430,7 +430,7 @@ scene.onBeforeRenderObservable.add(()=>{
     const branchCenter=branchOffsetAt(activeBranch,car.position.z);
     edge=Math.max(edge,Math.abs(branchCenter)+BRANCH_WIDTH/2-1.05);
     if(Math.abs(roadOffset-branchCenter)<BRANCH_WIDTH/2+2){
-      const branchSlope=curveSlope(car.position.z)+activeBranch.side*16*Math.PI/BRANCH_LENGTH*Math.cos(Math.PI*t);
+      const branchSlope=curveSlope(car.position.z)+activeBranch.side*10*Math.PI/BRANCH_LENGTH*Math.cos(Math.PI*t);
       routeAngle=Math.atan(branchSlope);
     }
   }
