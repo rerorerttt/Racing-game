@@ -179,21 +179,30 @@ for(const x of [-1.03,1.03])for(const z of [-1.35,1.35]){
 }
 car.position.set(curveX(8),0,8);
 let playerModel=null;
+let playerWheels=[];
+let frontWheels=[];
+let steeringWheel=null;
 const traffic=[];
 async function loadPlayerCar(){
   try{
     const base=import.meta.env.BASE_URL+"assets/cars/";
-    const imported=await SceneLoader.ImportMeshAsync("",base,"blue-sports-car.glb",scene);
+    const imported=await SceneLoader.ImportMeshAsync("",base,"mid-engine-supercar.glb",scene);
     playerModel=new TransformNode("player-car-model",scene);playerModel.parent=car;
     for(const node of [...imported.transformNodes,...imported.meshes]){
       if(!node.parent)node.parent=playerModel;
     }
-    playerModel.scaling.setAll(1.72);
+    playerModel.scaling.setAll(1.0);
     playerModel.computeWorldMatrix(true);
     const bounds=playerModel.getHierarchyBoundingVectors(true);
     playerModel.position.y-=bounds.min.y;
+    const nodes=[...imported.transformNodes,...imported.meshes];
+    const findNode=name=>nodes.find(n=>n.name===name);
+    playerWheels=["Wheel_FL","Wheel_FR","Wheel_RL","Wheel_RR"].map(findNode).filter(Boolean);
+    frontWheels=["Wheel_FL","Wheel_FR"].map(findNode).filter(Boolean);
+    steeringWheel=findNode("Steering_Wheel");
+    if(playerWheels.length!==4)throw new Error("The downloaded car does not expose all four wheel nodes.");
     fallback.setEnabled(false);
-    for(let i=0;i<7;i++){
+    for(let i=0;i<4;i++){
       const clone=playerModel.clone("traffic-car-"+i);
       if(!clone)continue;
       clone.parent=null;
@@ -201,7 +210,9 @@ async function loadPlayerCar(){
       const z=car.position.z+95+i*72;
       const offset=(i%2===0?-3.7:3.7);
       clone.position.set(curveX(z)+offset,0,z);
-      traffic.push({root:clone,offset,speed:19+(i%4)*3.2});
+      const parts=[...clone.getChildTransformNodes(true),...clone.getChildMeshes(true)];
+      const wheels=parts.filter(n=>/^Wheel_(FL|FR|RL|RR)$/.test(n.name));
+      traffic.push({root:clone,offset,speed:19+(i%4)*3.2,wheels});
     }
     console.info("Temporary CC0 GLB player model and traffic fleet loaded.");
   }catch(e){console.warn("GLB load failed; temporary primitive fallback remains.",e);}
@@ -315,9 +326,10 @@ scene.onBeforeRenderObservable.add(()=>{
   car.rotation.y=roadAngle+slipYaw;
   car.rotation.z=smooth(car.rotation.z,-steer*0.045*Math.min(1,speed/20),dt*4);
   fallbackWheels.forEach(w=>w.rotation.x+=speed*dt*0.8);
-  if(playerModel){
-    playerModel.rotation.y=0;
-  }
+  playerWheels.forEach(w=>w.rotation.x+=speed*dt/0.39);
+  frontWheels.forEach(w=>w.rotation.y=steer*0.34);
+  if(steeringWheel)steeringWheel.rotation.z=steer*0.48;
+  if(playerModel)playerModel.rotation.y=0;
   for(const t of traffic){
     t.root.position.z+=t.speed*dt;
     if(t.root.position.z<car.position.z-35){
@@ -327,6 +339,7 @@ scene.onBeforeRenderObservable.add(()=>{
     }
     t.root.position.x=curveX(t.root.position.z)+t.offset;
     t.root.rotation.y=curveYaw(t.root.position.z);
+    t.wheels.forEach(w=>w.rotation.x+=t.speed*dt/0.39);
     const dz=t.root.position.z-car.position.z;
     const dx=t.root.position.x-car.position.x;
     if(Math.abs(dz)<4.4&&Math.abs(dx)<2.05){
@@ -337,7 +350,19 @@ scene.onBeforeRenderObservable.add(()=>{
   camera.lockedTarget=car;
   updateStreaming();
   updateLighting(dt);
-  speedEl.textContent=String(Math.round(speed*3.6)).padStart(3,"0");\n  const rpm=850+speed*72+(throttle?700:0);\n  const gear=Math.max(1,Math.min(6,Math.floor(speed/11)+1));\n  if(gear!==currentGear)currentGear=gear;\n  document.querySelector("#gear").textContent=String(currentGear);\n  document.querySelector("#rpm-fill").style.width=Math.min(100,(rpm/7200)*100)+"%";\n  if(audioContext&&engineTone){\n    if(audioContext.state==="suspended")audioContext.resume();\n    engineTone.frequency.setTargetAtTime(42+speed*2.15+(throttle?24:0),audioContext.currentTime,0.08);\n    engineGain.gain.setTargetAtTime(0.012+Math.min(0.025,speed/2600)+(throttle?0.008:0),audioContext.currentTime,0.12);\n    skidTone.frequency.setTargetAtTime(180+Math.abs(lateralSpeed)*42,audioContext.currentTime,0.08);\n    skidGain.gain.setTargetAtTime(Math.abs(steer)*Math.max(0,speed-24)*0.00022,audioContext.currentTime,0.1);\n  }
+  speedEl.textContent=String(Math.round(speed*3.6)).padStart(3,"0");
+  const rpm=850+speed*72+(throttle?700:0);
+  const gear=Math.max(1,Math.min(6,Math.floor(speed/11)+1));
+  if(gear!==currentGear)currentGear=gear;
+  document.querySelector("#gear").textContent=String(currentGear);
+  document.querySelector("#rpm-fill").style.width=Math.min(100,(rpm/7200)*100)+"%";
+  if(audioContext&&engineTone){
+    if(audioContext.state==="suspended")audioContext.resume();
+    engineTone.frequency.setTargetAtTime(42+speed*2.15+(throttle?24:0),audioContext.currentTime,0.08);
+    engineGain.gain.setTargetAtTime(0.012+Math.min(0.025,speed/2600)+(throttle?0.008:0),audioContext.currentTime,0.12);
+    skidTone.frequency.setTargetAtTime(180+Math.abs(lateralSpeed)*42,audioContext.currentTime,0.08);
+    skidGain.gain.setTargetAtTime(Math.abs(steer)*Math.max(0,speed-24)*0.00022,audioContext.currentTime,0.1);
+  }
 });
 
 engine.runRenderLoop(()=>scene.render());
