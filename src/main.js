@@ -164,14 +164,18 @@ function addStreetLamp(side,z){
   root.position.set(curveX(z)+side*(ROAD_W/2+5),0,z);root.rotation.y=curveYaw(z);
   props.push({root,side,kind:"lamp"});
 }
+const DISTRICT_LENGTH=9000;
+function districtAt(z){return ((z%DISTRICT_LENGTH)+DISTRICT_LENGTH)%DISTRICT_LENGTH;}
+function isUrbanDistrict(z){const d=districtAt(z);return d<3000||d>=7800;}
+function isGreenDistrict(z){const d=districtAt(z);return d>=3000&&d<7800;}
 let seed=1;
-for(let z=30;z<SEGMENT*SEGMENT_COUNT;z+=28){
-  const city=z<1100;
+for(let z=30;z<SEGMENT*SEGMENT_COUNT;z+=40){
   for(const side of [-1,1]){
-    if(city){addBuilding(side,z,seed++);if(seed%3===0)addBuilding(side,z+12,seed++);}
-    else if(z<2300){addTree(side,z,seed++);if(seed%2===0)addTree(side,z+11,seed++);}
-    else {if(seed%2===0)addTree(side,z,seed++);else addBuilding(side,z,seed++);}
-    if(z<1000&&Math.round(z)%112<28)addStreetLamp(side,z+4);
+    addBuilding(side,z,seed++);
+    props[props.length-1].root.setEnabled(true);
+    addTree(side,z+17,seed++);
+    props[props.length-1].root.setEnabled(false);
+    if(z<1400&&Math.round(z)%112<28)addStreetLamp(side,z+4);
   }
 }
 
@@ -295,6 +299,8 @@ function updateStreaming(){
       p.root.position.z=nextZ;
       p.root.position.x=curveX(nextZ)+p.side*(ROAD_W/2+(p.kind==="building"?13+(p.seed%3)*7:p.kind==="lamp"?5:8+(p.seed%5)*3));
       p.root.rotation.y=curveYaw(nextZ);
+      const district=districtAt(nextZ);
+      p.root.setEnabled(p.kind==="building"?isUrbanDistrict(nextZ):p.kind==="lamp"?(district<2600||district>=7800):isGreenDistrict(nextZ));
     }
   }
 }
