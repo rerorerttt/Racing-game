@@ -131,6 +131,57 @@ function updateRoadSegment(s,startZ){
 }
 for(let i=0;i<SEGMENT_COUNT;i++)roadSegments.push(makeRoadSegment(i,i*SEGMENT));
 
+// Optional side roads: each fork peels away from the main road and merges back.
+const BRANCH_LENGTH=220,BRANCH_INTERVAL=1150,BRANCH_WIDTH=6.4,BRANCH_ROWS=44;
+function branchOffsetAt(branch,z){
+  const t=Math.max(0,Math.min(1,(z-branch.startZ)/BRANCH_LENGTH));
+  return branch.side*(ROAD_W/2-3.1+16*Math.sin(Math.PI*t));
+}
+function updateBranchMesh(branch,startZ,side){
+  branch.startZ=startZ;branch.side=side;
+  const positions=branch.mesh.getVerticesData(VertexBuffer.PositionKind);
+  let k=0;
+  for(let r=0;r<=BRANCH_ROWS;r++){
+    const t=r/BRANCH_ROWS,z=startZ+BRANCH_LENGTH*t;
+    const offset=side*(ROAD_W/2-3.1+16*Math.sin(Math.PI*t));
+    const slope=curveSlope(z)+side*16*Math.PI/BRANCH_LENGTH*Math.cos(Math.PI*t);
+    const yaw=Math.atan(slope),rightX=Math.cos(yaw),rightZ=-Math.sin(yaw);
+    for(const across of [-BRANCH_WIDTH/2,BRANCH_WIDTH/2]){
+      positions[k++]=curveX(z)+offset+rightX*across;
+      positions[k++]=0.028;
+      positions[k++]=z+rightZ*across;
+    }
+  }
+  const normals=[];
+  VertexData.ComputeNormals(positions,branch.mesh.getIndices(),normals);
+  branch.mesh.updateVerticesData(VertexBuffer.PositionKind,positions);
+  branch.mesh.updateVerticesData(VertexBuffer.NormalKind,normals);
+  branch.mesh.refreshBoundingInfo();
+}
+const branchSegments=[];
+function makeBranch(index,startZ,side){
+  const mesh=new Mesh("optional-road-"+index,scene);
+  const positions=new Array((BRANCH_ROWS+1)*2*3).fill(0),indices=[],uvs=[];
+  for(let r=0;r<=BRANCH_ROWS;r++){
+    uvs.push(0,r/BRANCH_ROWS,1,r/BRANCH_ROWS);
+    if(r<BRANCH_ROWS){
+      const a=r*2,b=a+2;
+      indices.push(a,b,a+1,b,b+1,a+1);
+    }
+  }
+  const normals=[];
+  VertexData.ComputeNormals(positions,indices,normals);
+  mesh.setVerticesData(VertexBuffer.PositionKind,positions,true);
+  mesh.setVerticesData(VertexBuffer.NormalKind,normals,true);
+  mesh.setVerticesData(VertexBuffer.UVKind,uvs,true);
+  mesh.setIndices(indices);
+  mesh.material=asphalt;mesh.receiveShadows=true;mesh.isPickable=false;
+  const branch={mesh,startZ,side};
+  updateBranchMesh(branch,startZ,side);
+  return branch;
+}
+for(let i=0;i<4;i++)branchSegments.push(makeBranch(i,520+i*BRANCH_INTERVAL,i%2===0?1:-1));
+
 // District props are pooled and moved forward as the road streams.
 const world=new TransformNode("world-props",scene);
 const props=[];
@@ -324,6 +375,11 @@ bindHold("touch-gas","arrowup");bindHold("touch-brake","arrowdown");
 function updateStreaming(){
   const z=car.position.z;
   for(const s of roadSegments)if(s.startZ+SEGMENT<z-SEGMENT)updateRoadSegment(s,s.startZ+SEGMENT*SEGMENT_COUNT);
+  for(const branch of branchSegments){
+    if(branch.startZ+BRANCH_LENGTH<z-80){
+      updateBranchMesh(branch,branch.startZ+BRANCH_INTERVAL*branchSegments.length,branch.side);
+    }
+  }
   for(const p of props){
     if(p.root.position.z<z-95){
       const nextZ=p.root.position.z+SEGMENT*SEGMENT_COUNT;
@@ -366,7 +422,18 @@ scene.onBeforeRenderObservable.add(()=>{
   lateralSpeed=smooth(lateralSpeed,desiredLateral,dt*(2.2+grip*4));
   let roadOffset=(car.position.x-curveX(car.position.z));
   roadOffset+=lateralSpeed*dt;
-  const edge=ROAD_W/2-1.15;
+  let edge=ROAD_W/2-1.15;
+  let routeAngle=curveYaw(car.position.z);
+  const activeBranch=branchSegments.find(b=>car.position.z>=b.startZ-8&&car.position.z<=b.startZ+BRANCH_LENGTH+8);
+  if(activeBranch&&Math.sign(roadOffset)===activeBranch.side){
+    const t=Math.max(0,Math.min(1,(car.position.z-activeBranch.startZ)/BRANCH_LENGTH));
+    const branchCenter=branchOffsetAt(activeBranch,car.position.z);
+    edge=Math.max(edge,Math.abs(branchCenter)+BRANCH_WIDTH/2-1.05);
+    if(Math.abs(roadOffset-branchCenter)<BRANCH_WIDTH/2+2){
+      const branchSlope=curveSlope(car.position.z)+activeBranch.side*16*Math.PI/BRANCH_LENGTH*Math.cos(Math.PI*t);
+      routeAngle=Math.atan(branchSlope);
+    }
+  }
   if(Math.abs(roadOffset)>edge){
     roadOffset=Math.sign(roadOffset)*edge;
     lateralSpeed*=-0.22;
@@ -374,9 +441,8 @@ scene.onBeforeRenderObservable.add(()=>{
   }
   car.position.z+=speed*dt;
   car.position.x=curveX(car.position.z)+roadOffset;
-  const roadAngle=curveYaw(car.position.z);
   const slipYaw=Math.atan2(lateralSpeed,Math.max(5,speed))*0.55;
-  car.rotation.y=roadAngle+slipYaw;
+  car.rotation.y=routeAngle+slipYaw;
   car.rotation.z=smooth(car.rotation.z,-steer*0.045*Math.min(1,speed/20),dt*4);
   fallbackWheels.forEach(w=>w.rotation.x+=speed*dt*0.8);
   playerWheels.forEach(w=>w.rotation.x+=speed*dt/0.39);
