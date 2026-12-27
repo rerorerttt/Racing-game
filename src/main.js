@@ -255,6 +255,11 @@ window.addEventListener("keydown",startAudio,{once:true});
 const speedEl=document.querySelector("#speed");
 const pauseButton=document.querySelector("#pause");
 const cameraButton=document.querySelector("#camera");
+const creditsButton=document.querySelector("#credits");
+const creditsPanel=document.querySelector("#credits-panel");
+creditsButton.addEventListener("click",()=>{creditsPanel.hidden=false;});
+document.querySelector("#close-credits").addEventListener("click",()=>{creditsPanel.hidden=true;});
+creditsPanel.addEventListener("click",e=>{if(e.target===creditsPanel)creditsPanel.hidden=true;});
 function smooth(a,b,t){return a+(b-a)*Math.min(1,t);}
 function setPaused(value){paused=value;pauseButton.textContent=paused?"ПРОДОЛЖИТЬ":"ПАУЗА";}
 pauseButton.addEventListener("click",()=>setPaused(!paused));
