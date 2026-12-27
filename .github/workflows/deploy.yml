@@ -29,7 +29,7 @@ jobs:
       - name: Stage runtime vehicle model
         run: |
           mkdir -p public/assets/cars
-          cp assets/cars/mid-engine-supercar.glb public/assets/cars/mid-engine-supercar.glb
+          cp assets/cars/*.glb public/assets/cars/
       - name: Build
         run: npm run build
       - name: Verify built game and runtime assets
@@ -45,6 +45,9 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:4173/Racing-game/ >/dev/null
           curl --fail --silent http://127.0.0.1:4173/Racing-game/assets/cars/mid-engine-supercar.glb -o /dev/null
+          curl --fail --silent http://127.0.0.1:4173/Racing-game/assets/cars/v12-grand-tourer.glb -o /dev/null
+          curl --fail --silent http://127.0.0.1:4173/Racing-game/assets/cars/flagship-luxury-saloon.glb -o /dev/null
+          curl --fail --silent http://127.0.0.1:4173/Racing-game/assets/cars/electric-luxury-fastback.glb -o /dev/null
           curl --fail --silent --head http://127.0.0.1:4173/Racing-game/assets/textures/asphalt_02_diff_2k.jpg >/dev/null
           curl --fail --silent --head http://127.0.0.1:4173/Racing-game/assets/textures/asphalt_02_nor_gl_2k.jpg >/dev/null
           curl --fail --silent --head http://127.0.0.1:4173/Racing-game/assets/textures/grass_ground_diff_2k.jpg >/dev/null
