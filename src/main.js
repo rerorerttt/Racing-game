@@ -179,6 +179,7 @@ for(const x of [-1.03,1.03])for(const z of [-1.35,1.35]){
 }
 car.position.set(curveX(8),0,8);
 let playerModel=null;
+const traffic=[];
 async function loadPlayerCar(){
   try{
     const base=import.meta.env.BASE_URL+"assets/cars/";
@@ -192,7 +193,17 @@ async function loadPlayerCar(){
     const bounds=playerModel.getHierarchyBoundingVectors(true);
     playerModel.position.y-=bounds.min.y;
     fallback.setEnabled(false);
-    console.info("Temporary CC0 GLB player model loaded.");
+    for(let i=0;i<7;i++){
+      const clone=playerModel.clone("traffic-car-"+i);
+      if(!clone)continue;
+      clone.parent=null;
+      clone.scaling.setAll(1.62);
+      const z=car.position.z+95+i*72;
+      const offset=(i%2===0?-3.7:3.7);
+      clone.position.set(curveX(z)+offset,0,z);
+      traffic.push({root:clone,offset,speed:19+(i%4)*3.2});
+    }
+    console.info("Temporary CC0 GLB player model and traffic fleet loaded.");
   }catch(e){console.warn("GLB load failed; temporary primitive fallback remains.",e);}
 }
 loadPlayerCar();
@@ -290,6 +301,22 @@ scene.onBeforeRenderObservable.add(()=>{
   fallbackWheels.forEach(w=>w.rotation.x+=speed*dt*0.8);
   if(playerModel){
     playerModel.rotation.y=0;
+  }
+  for(const t of traffic){
+    t.root.position.z+=t.speed*dt;
+    if(t.root.position.z<car.position.z-35){
+      t.root.position.z=car.position.z+190+Math.random()*180;
+      t.offset=Math.random()<0.5?-3.7:3.7;
+      t.speed=18+Math.random()*12;
+    }
+    t.root.position.x=curveX(t.root.position.z)+t.offset;
+    t.root.rotation.y=curveYaw(t.root.position.z);
+    const dz=t.root.position.z-car.position.z;
+    const dx=t.root.position.x-car.position.x;
+    if(Math.abs(dz)<4.4&&Math.abs(dx)<2.05){
+      speed=Math.max(0,speed-24*dt);
+      lateralSpeed+=Math.sign(car.position.x-t.root.position.x)*5*dt;
+    }
   }
   camera.lockedTarget=car;
   updateStreaming();
