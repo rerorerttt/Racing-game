@@ -22,6 +22,7 @@ npm run dev
 - Long urban and green districts that cycle as the player advances.
 - Four detailed game-ready vehicle models: a player supercar plus three distinct traffic vehicles. All four have separate wheel nodes; player steering and wheel rotation are animated.
 - CC0 asphalt and countryside-ground diffuse and normal maps.
+- Directional sunlight with dynamic soft shadows on the road, vehicles and roadside geometry.
 - Basic acceleration, braking, lateral grip, road-edge response and collision response against traffic.
 - Day/night lighting and fog cycle.
 - HUD with speed, gear and RPM bar; synthesized engine and tyre sounds.
