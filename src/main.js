@@ -218,7 +218,23 @@ scene.onKeyboardObservable.add(info=>{
   if(info.type===KeyboardEventTypes.KEYDOWN)keys.add(k);
   if(info.type===KeyboardEventTypes.KEYUP)keys.delete(k);
 });
-let speed=0,lateralSpeed=0,steer=0,cameraMode=0,elapsed=0,paused=false;\nlet audioContext=null,engineTone=null,engineGain=null,skidTone=null,skidGain=null;\nlet currentGear=1;\nfunction startAudio(){\n  if(audioContext)return;\n  try{\n    audioContext=new (window.AudioContext||window.webkitAudioContext)();\n    engineTone=audioContext.createOscillator();engineTone.type="sawtooth";\n    engineGain=audioContext.createGain();engineGain.gain.value=0.0001;\n    engineTone.connect(engineGain);engineGain.connect(audioContext.destination);engineTone.start();\n    skidTone=audioContext.createOscillator();skidTone.type="triangle";\n    skidGain=audioContext.createGain();skidGain.gain.value=0.0001;\n    skidTone.connect(skidGain);skidGain.connect(audioContext.destination);skidTone.start();\n  }catch(e){console.warn("Audio is unavailable in this browser.",e);}\n}\nwindow.addEventListener("pointerdown",startAudio,{once:true});\nwindow.addEventListener("keydown",startAudio,{once:true});
+let speed=0,lateralSpeed=0,steer=0,cameraMode=0,elapsed=0,paused=false;
+let audioContext=null,engineTone=null,engineGain=null,skidTone=null,skidGain=null;
+let currentGear=1;
+function startAudio(){
+  if(audioContext)return;
+  try{
+    audioContext=new (window.AudioContext||window.webkitAudioContext)();
+    engineTone=audioContext.createOscillator();engineTone.type="sawtooth";
+    engineGain=audioContext.createGain();engineGain.gain.value=0.0001;
+    engineTone.connect(engineGain);engineGain.connect(audioContext.destination);engineTone.start();
+    skidTone=audioContext.createOscillator();skidTone.type="triangle";
+    skidGain=audioContext.createGain();skidGain.gain.value=0.0001;
+    skidTone.connect(skidGain);skidGain.connect(audioContext.destination);skidTone.start();
+  }catch(e){console.warn("Audio is unavailable in this browser.",e);}
+}
+window.addEventListener("pointerdown",startAudio,{once:true});
+window.addEventListener("keydown",startAudio,{once:true});
 const speedEl=document.querySelector("#speed");
 const pauseButton=document.querySelector("#pause");
 const cameraButton=document.querySelector("#camera");
@@ -282,7 +298,7 @@ scene.onBeforeRenderObservable.add(()=>{
   speed+= (accel-braking-(0.22*speed+0.012*speed*speed))*dt;
   speed=Math.max(0,Math.min(67,speed));
   const grip=Math.max(0.35,1-speed/100);
-  const desiredLateral=steer*speed*0.48;
+  const desiredLateral=steer*speed*0.13;
   lateralSpeed=smooth(lateralSpeed,desiredLateral,dt*(2.2+grip*4));
   let roadOffset=(car.position.x-curveX(car.position.z));
   roadOffset+=lateralSpeed*dt;
