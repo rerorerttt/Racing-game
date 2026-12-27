@@ -206,7 +206,7 @@ async function loadPlayerCar(){
       const clone=playerModel.clone("traffic-car-"+i);
       if(!clone)continue;
       clone.parent=null;
-      clone.scaling.setAll(1.62);
+      clone.scaling.setAll(1.0)
       const z=car.position.z+95+i*72;
       const offset=(i%2===0?-3.7:3.7);
       clone.position.set(curveX(z)+offset,0,z);
@@ -214,7 +214,7 @@ async function loadPlayerCar(){
       const wheels=parts.filter(n=>/^Wheel_(FL|FR|RL|RR)$/.test(n.name));
       traffic.push({root:clone,offset,speed:19+(i%4)*3.2,wheels});
     }
-    console.info("Temporary CC0 GLB player model and traffic fleet loaded.");
+    console.info("Detailed game-ready supercar and traffic fleet loaded.");
   }catch(e){console.warn("GLB load failed; temporary primitive fallback remains.",e);}
 }
 loadPlayerCar();
