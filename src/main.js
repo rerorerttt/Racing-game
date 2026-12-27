@@ -298,7 +298,7 @@ async function loadPlayerCar(){
         const wheels=parts.filter(n=>/^Wheel_(FL|FR|RL|RR)$/.test(n.name));
         root.position.set(curveX(car.position.z+spec.z)+spec.offset,0,car.position.z+spec.z);
         root.rotation.y=curveYaw(root.position.z);
-        traffic.push({root,offset:spec.offset,speed:spec.speed,wheels});
+        traffic.push({root,offset:spec.offset,targetOffset:spec.offset,laneTimer:5+Math.random()*8,speed:spec.speed,wheels});
         console.info("Traffic model loaded:",spec.file);
       }catch(error){console.warn("Traffic model skipped:",spec.file,error);}
     }
@@ -309,7 +309,7 @@ async function loadPlayerCar(){
       clone.position.set(curveX(z)+offset,0,z);
       const parts=[...clone.getChildTransformNodes(true),...clone.getChildMeshes(true)];
       const wheels=parts.filter(n=>/^Wheel_(FL|FR|RL|RR)$/.test(n.name));
-      traffic.push({root:clone,offset,speed:28,wheels});
+      traffic.push({root:clone,offset,targetOffset:offset,laneTimer:8+Math.random()*8,speed:28,wheels});
     }
     console.info("Detailed game-ready supercar and traffic fleet loaded.");
   }catch(e){console.warn("GLB load failed; temporary primitive fallback remains.",e);}
@@ -413,10 +413,14 @@ scene.onBeforeRenderObservable.add(()=>{
   const right=keys.has("d")||keys.has("arrowright");
   const steerInput=(right?1:0)-(left?1:0);
   steer=smooth(steer,steerInput,dt*6.5);
+  const oldSpeed=speed;
   const accel=throttle?17:0;
   const braking=brake?27:0;
   speed+= (accel-braking-(0.22*speed+0.012*speed*speed))*dt;
   speed=Math.max(0,Math.min(67,speed));
+  const longitudinalAccel=(speed-oldSpeed)/Math.max(dt,0.001);
+  const suspensionPitch=Math.max(-0.06,Math.min(0.09,-longitudinalAccel*0.0025));
+  car.rotation.x=smooth(car.rotation.x,suspensionPitch,dt*5);
   const grip=Math.max(0.35,1-speed/100);
   const desiredLateral=steer*speed*0.13;
   lateralSpeed=smooth(lateralSpeed,desiredLateral,dt*(2.2+grip*4));
@@ -454,8 +458,17 @@ scene.onBeforeRenderObservable.add(()=>{
     if(t.root.position.z<car.position.z-35){
       t.root.position.z=car.position.z+190+Math.random()*180;
       t.offset=Math.random()<0.5?-3.7:3.7;
+      t.targetOffset=t.offset;t.laneTimer=7+Math.random()*10;
       t.speed=18+Math.random()*12;
     }
+    t.laneTimer-=dt;
+    if(t.laneTimer<=0){
+      const candidate=t.targetOffset<0?3.7:-3.7;
+      const blocked=traffic.some(other=>other!==t&&Math.abs(other.root.position.z-t.root.position.z)<28&&Math.abs(other.offset-candidate)<2.4);
+      if(!blocked)t.targetOffset=candidate;
+      t.laneTimer=9+Math.random()*12;
+    }
+    t.offset=smooth(t.offset,t.targetOffset,dt*0.3);
     t.root.position.x=curveX(t.root.position.z)+t.offset;
     t.root.rotation.y=curveYaw(t.root.position.z);
     t.wheels.forEach(w=>w.rotation.x+=t.speed*dt/0.39);
