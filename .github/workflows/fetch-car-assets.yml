@@ -107,7 +107,7 @@ jobs:
               data=p.read_bytes()
               if len(data)<1_000_000 or data[:4]!=b"glTF":
                   raise SystemExit(f"Invalid GLB: {p}")
-              chunk_len,chunk_type=struct.unpack_from("<II",data,8)
+              chunk_len,chunk_type=struct.unpack_from("<II",data,12)
               if chunk_type!=0x4E4F534A:raise SystemExit(f"Invalid JSON chunk: {p}")
               doc=json.loads(data[20:20+chunk_len].decode("utf-8").rstrip(" "))
               names=[n.get("name","") for n in doc.get("nodes",[])]
