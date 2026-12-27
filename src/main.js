@@ -1,4 +1,4 @@
-import { Engine, Scene, Vector3, Color3, Color4, HemisphericLight, DirectionalLight, MeshBuilder, StandardMaterial, FollowCamera, KeyboardEventTypes, TransformNode } from "@babylonjs/core";
+import { Engine, Scene, SceneLoader, Vector3, Color3, Color4, HemisphericLight, DirectionalLight, MeshBuilder, StandardMaterial, FollowCamera, KeyboardEventTypes, TransformNode } from "@babylonjs/core";
 import "@babylonjs/loaders";
 import "./style.css";
 
@@ -77,18 +77,45 @@ for(let block=0;block<24;block++){
 }
 
 const car=new TransformNode("player-car",scene);
+const visualFallback=new TransformNode("placeholder-car",scene);
+visualFallback.parent=car;
 const chassis=MeshBuilder.CreateBox("car body",{width:2.05,height:0.62,depth:4.45},scene);
-chassis.parent=car; chassis.position.y=0.72; chassis.material=bodyPaint;
+chassis.parent=visualFallback; chassis.position.y=0.72; chassis.material=bodyPaint;
 const cabin=MeshBuilder.CreateBox("cabin",{width:1.62,height:0.68,depth:2.15},scene);
-cabin.parent=car; cabin.position.set(0,1.32,-0.28); cabin.material=glass;
+cabin.parent=visualFallback; cabin.position.set(0,1.32,-0.28); cabin.material=glass;
 const hood=MeshBuilder.CreateBox("hood",{width:1.9,height:0.12,depth:1.1},scene);
-hood.parent=car; hood.position.set(0,1.02,1.35); hood.material=bodyPaint;
+hood.parent=visualFallback; hood.position.set(0,1.02,1.35); hood.material=bodyPaint;
 const wheels=[];
 for(const x of [-1.04,1.04]) for(const z of [-1.42,1.42]){
   const wheel=MeshBuilder.CreateCylinder("wheel",{diameter:0.72,height:0.28,tessellation:24},scene);
-  wheel.parent=car; wheel.rotation.z=Math.PI/2; wheel.position.set(x,0.42,z); wheel.material=rubber; wheels.push(wheel);
+  wheel.parent=visualFallback; wheel.rotation.z=Math.PI/2; wheel.position.set(x,0.42,z); wheel.material=rubber; wheels.push(wheel);
 }
 car.position.set(0,0,8);
+
+// The real GLB is downloaded by the repository's asset workflow.
+// Keep the primitive car as a safe fallback if the download or import fails.
+async function loadPlayerCar(){
+  const assetUrl=import.meta.env.BASE_URL+"assets/cars/blue-sports-car.glb";
+  const slash=assetUrl.lastIndexOf("/");
+  const rootUrl=assetUrl.slice(0,slash+1);
+  const fileName=assetUrl.slice(slash+1);
+  try{
+    const imported=await SceneLoader.ImportMeshAsync("",rootUrl,fileName,scene);
+    const modelRoot=new TransformNode("player-car-glb",scene);
+    for(const node of [...imported.transformNodes,...imported.meshes]){
+      if(!node.parent) node.parent=modelRoot;
+    }
+    modelRoot.scaling.setAll(1.7);
+    modelRoot.computeWorldMatrix(true);
+    const bounds=modelRoot.getHierarchyBoundingVectors(true);
+    modelRoot.position.y-=bounds.min.y;
+    visualFallback.setEnabled(false);
+    console.info("Loaded CC0 player car GLB",fileName);
+  }catch(error){
+    console.warn("Player car GLB unavailable; using temporary placeholder.",error);
+  }
+}
+loadPlayerCar();
 
 const camera=new FollowCamera("follow-camera",new Vector3(0,5,-12),scene);
 camera.lockedTarget=car; camera.radius=12; camera.heightOffset=4.2; camera.rotationOffset=180;
