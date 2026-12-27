@@ -69,10 +69,60 @@ jobs:
           if len(wheels)<4:
               raise SystemExit("Expected four independently named wheel nodes; refusing to use this model.")
           PY
+      - name: Download three additional traffic vehicles
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > /tmp/download-traffic.cjs <<'JS'
+          const {chromium}=require("playwright");
+          (async()=>{
+            const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+            const models=[
+              {title:"V12 Grand Tourer",file:"v12-grand-tourer.glb"},
+              {title:"Flagship Luxury Saloon",file:"flagship-luxury-saloon.glb"},
+              {title:"Electric Luxury Fastback",file:"electric-luxury-fastback.glb"}
+            ];
+            try{
+              for(const model of models){
+                const page=await browser.newPage({acceptDownloads:true});
+                await page.goto("https://vinish.dev/free-3d-models/premium-vehicles",{waitUntil:"domcontentloaded",timeout:120000});
+                await page.getByRole("heading",{name:model.title}).click();
+                const button=page.getByText("Download GLB",{exact:false}).last();
+                await button.waitFor({state:"visible",timeout:30000});
+                const pending=page.waitForEvent("download",{timeout:45000});
+                await button.click();
+                const download=await pending;
+                await download.saveAs("assets/cars/"+model.file);
+                console.log("Downloaded",model.title,download.suggestedFilename());
+                await page.close();
+              }
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exit(1);});
+          JS
+          NODE_PATH="$GITHUB_WORKSPACE/node_modules" node /tmp/download-traffic.cjs
+          python - <<'PY'
+          import json,struct
+          from pathlib import Path
+          for p in sorted(Path("assets/cars").glob("*.glb")):
+              data=p.read_bytes()
+              if len(data)<1_000_000 or data[:4]!=b"glTF":
+                  raise SystemExit(f"Invalid GLB: {p}")
+              chunk_len,chunk_type=struct.unpack_from("<II",data,8)
+              if chunk_type!=0x4E4F534A:raise SystemExit(f"Invalid JSON chunk: {p}")
+              doc=json.loads(data[20:20+chunk_len].decode("utf-8").rstrip(" "))
+              names=[n.get("name","") for n in doc.get("nodes",[])]
+              wheels=[n for n in names if n in ("Wheel_FL","Wheel_FR","Wheel_RL","Wheel_RR")]
+              print(f"{p.name}: {len(data):,} bytes, {len(doc.get('meshes',[]))} meshes, {len(wheels)} wheel nodes")
+              if len(wheels)<4:raise SystemExit(f"Missing wheel nodes in {p}")
+          PY
       - name: Commit verified model
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/cars/mid-engine-supercar.glb
-          git commit -m "Add detailed game-ready supercar model"
+          git add assets/cars
+          if git diff --cached --quiet; then
+            echo "Vehicle models are already current."
+            exit 0
+          fi
+          git commit -m "Add additional game-ready traffic vehicles"
           git push origin main
