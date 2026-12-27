@@ -87,9 +87,9 @@ jobs:
               await page.waitForSelector("#renderCanvas",{timeout:30000});
               for(let i=0;i<60&&trafficLoaded.length<3;i++)await page.waitForTimeout(1000);
               await page.locator("#renderCanvas").click();
-              await page.keyboard.down("w");
+              await page.keyboard.down("ArrowUp");
               await page.waitForTimeout(1800);
-              await page.keyboard.up("w");
+              await page.keyboard.up("ArrowUp");
               await page.waitForTimeout(500);
               const speed=Number(await page.locator("#speed").innerText());
               const loadingHidden=await page.locator("#loading").evaluate(e=>e.classList.contains("hidden"));
