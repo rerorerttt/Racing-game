@@ -1,4 +1,4 @@
-name: Fetch temporary CC0 car model
+name: Download hand-authored game-ready car
 
 on:
   push:
@@ -10,40 +10,69 @@ permissions:
   contents: write
 
 jobs:
-  fetch-car:
+  download:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out main
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           ref: main
           token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Download and validate the CC0 GLB
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Download the full-detail Mid-Engine Supercar
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p assets/cars
-          curl --fail --location --retry 3 --retry-delay 2 \
-            "https://mint.gg/free-3d-models/download/blue-sports-car.glb" \
-            --output assets/cars/blue-sports-car.glb
+          cat > /tmp/download-car.cjs <<'JS'
+          const { chromium } = require("playwright");
+          (async () => {
+            const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+            try {
+              const page = await browser.newPage({ acceptDownloads: true });
+              page.on("console", msg => console.log("[page]", msg.text()));
+              await page.goto("https://vinish.dev/free-3d-models/premium-vehicles", { waitUntil: "domcontentloaded", timeout: 120000 });
+              await page.getByRole("heading", { name: "Mid-Engine Supercar" }).click();
+              await page.getByText("Download GLB", { exact: false }).last().waitFor({ state: "visible", timeout: 30000 });
+              const downloadPromise = page.waitForEvent("download", { timeout: 45000 });
+              await page.getByText("Download GLB", { exact: false }).last().click();
+              const download = await downloadPromise;
+              await download.saveAs("assets/cars/mid-engine-supercar.glb");
+              console.log("Downloaded:", download.suggestedFilename());
+            } finally {
+              await browser.close();
+            }
+          })().catch(e => { console.error(e); process.exit(1); });
+          JS
+          node /tmp/download-car.cjs
           python - <<'PY'
+          import json, struct
           from pathlib import Path
-          p = Path("assets/cars/blue-sports-car.glb")
-          data = p.read_bytes()
-          if len(data) < 100_000 or data[:4] != b"glTF":
-              raise SystemExit(f"Download is not a valid GLB: {len(data)} bytes, magic={data[:4]!r}")
-          print(f"Validated GLB: {len(data):,} bytes")
+          p=Path("assets/cars/mid-engine-supercar.glb")
+          data=p.read_bytes()
+          if len(data)<1_000_000 or data[:4]!=b"glTF":
+              raise SystemExit(f"Invalid or unexpectedly small GLB: {len(data)} bytes")
+          version,total=struct.unpack_from("<II",data,4)
+          chunk_len,chunk_type=struct.unpack_from("<II",data,12)
+          if version!=2 or chunk_type!=0x4E4F534A:
+              raise SystemExit("Unexpected GLB header")
+          doc=json.loads(data[20:20+chunk_len].decode("utf-8").rstrip(" \\0"))
+          names=[n.get("name","") for n in doc.get("nodes",[])]
+          wheels=[n for n in names if "Wheel" in n or "wheel" in n]
+          print(f"Validated {len(data):,} bytes; {len(doc.get('meshes',[]))} meshes; {len(names)} nodes.")
+          print("Wheel nodes:", wheels)
+          if len(wheels)<4:
+              raise SystemExit("Expected four independently named wheel nodes; refusing to use this model.")
           PY
-      - name: Commit model into the game repository
-        shell: bash
+      - name: Commit verified model
         run: |
-          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/cars/blue-sports-car.glb
-          if git diff --cached --quiet; then
-            echo "Car model is already up to date."
-            exit 0
-          fi
-          git commit -m "Add temporary CC0 sports car model"
+          git add assets/cars/mid-engine-supercar.glb
+          git commit -m "Add detailed game-ready supercar model"
           git push origin main
