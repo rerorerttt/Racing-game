@@ -218,7 +218,7 @@ scene.onKeyboardObservable.add(info=>{
   if(info.type===KeyboardEventTypes.KEYDOWN)keys.add(k);
   if(info.type===KeyboardEventTypes.KEYUP)keys.delete(k);
 });
-let speed=0,lateralSpeed=0,steer=0,cameraMode=0,elapsed=0,paused=false;
+let speed=0,lateralSpeed=0,steer=0,cameraMode=0,elapsed=0,paused=false;\nlet audioContext=null,engineTone=null,engineGain=null,skidTone=null,skidGain=null;\nlet currentGear=1;\nfunction startAudio(){\n  if(audioContext)return;\n  try{\n    audioContext=new (window.AudioContext||window.webkitAudioContext)();\n    engineTone=audioContext.createOscillator();engineTone.type="sawtooth";\n    engineGain=audioContext.createGain();engineGain.gain.value=0.0001;\n    engineTone.connect(engineGain);engineGain.connect(audioContext.destination);engineTone.start();\n    skidTone=audioContext.createOscillator();skidTone.type="triangle";\n    skidGain=audioContext.createGain();skidGain.gain.value=0.0001;\n    skidTone.connect(skidGain);skidGain.connect(audioContext.destination);skidTone.start();\n  }catch(e){console.warn("Audio is unavailable in this browser.",e);}\n}\nwindow.addEventListener("pointerdown",startAudio,{once:true});\nwindow.addEventListener("keydown",startAudio,{once:true});
 const speedEl=document.querySelector("#speed");
 const pauseButton=document.querySelector("#pause");
 const cameraButton=document.querySelector("#camera");
@@ -321,7 +321,7 @@ scene.onBeforeRenderObservable.add(()=>{
   camera.lockedTarget=car;
   updateStreaming();
   updateLighting(dt);
-  speedEl.textContent=String(Math.round(speed*3.6)).padStart(3,"0");
+  speedEl.textContent=String(Math.round(speed*3.6)).padStart(3,"0");\n  const rpm=850+speed*72+(throttle?700:0);\n  const gear=Math.max(1,Math.min(6,Math.floor(speed/11)+1));\n  if(gear!==currentGear)currentGear=gear;\n  document.querySelector("#gear").textContent=String(currentGear);\n  document.querySelector("#rpm-fill").style.width=Math.min(100,(rpm/7200)*100)+"%";\n  if(audioContext&&engineTone){\n    if(audioContext.state==="suspended")audioContext.resume();\n    engineTone.frequency.setTargetAtTime(42+speed*2.15+(throttle?24:0),audioContext.currentTime,0.08);\n    engineGain.gain.setTargetAtTime(0.012+Math.min(0.025,speed/2600)+(throttle?0.008:0),audioContext.currentTime,0.12);\n    skidTone.frequency.setTargetAtTime(180+Math.abs(lateralSpeed)*42,audioContext.currentTime,0.08);\n    skidGain.gain.setTargetAtTime(Math.abs(steer)*Math.max(0,speed-24)*0.00022,audioContext.currentTime,0.1);\n  }
 });
 
 engine.runRenderLoop(()=>scene.render());
