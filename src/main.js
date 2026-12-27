@@ -8,6 +8,8 @@ import "./style.css";
 
 const canvas=document.createElement("canvas");
 canvas.id="renderCanvas";
+canvas.tabIndex=0;
+canvas.addEventListener("pointerdown",()=>canvas.focus());
 document.querySelector("#game").appendChild(canvas);
 const engine=new Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true},true);
 engine.setHardwareScalingLevel(Math.min(1.35,1/Math.min(window.devicePixelRatio||1,1.5)));
@@ -359,9 +361,16 @@ cameraButton.addEventListener("click",()=>{
   camera.radius=[13,7,19][cameraMode];camera.heightOffset=[4.4,2.4,7][cameraMode];
 });
 window.addEventListener("keydown",e=>{
-  if(e.key.toLowerCase()==="c"){cameraButton.click();}
+  const k=e.key.toLowerCase();
+  if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)){
+    keys.add(k);
+    e.preventDefault();
+  }
+  if(k==="c"){cameraButton.click();}
   if(e.key==="Escape")setPaused(!paused);
 });
+window.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
+window.addEventListener("blur",()=>keys.clear());
 function bindHold(id,key){
   const el=document.getElementById(id);
   const down=e=>{e.preventDefault();keys.add(key);};
