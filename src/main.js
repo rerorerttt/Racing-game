@@ -1,175 +1,302 @@
-import { Engine, Scene, SceneLoader, Vector3, Color3, Color4, HemisphericLight, DirectionalLight, MeshBuilder, StandardMaterial, FollowCamera, KeyboardEventTypes, TransformNode } from "@babylonjs/core";
+import {
+  Engine, Scene, SceneLoader, Vector3, Color3, Color4, HemisphericLight,
+  DirectionalLight, MeshBuilder, StandardMaterial, FollowCamera, KeyboardEventTypes,
+  TransformNode, Mesh, VertexData, VertexBuffer
+} from "@babylonjs/core";
 import "@babylonjs/loaders";
 import "./style.css";
 
-const canvas = document.createElement("canvas");
-canvas.id = "renderCanvas";
+const canvas=document.createElement("canvas");
+canvas.id="renderCanvas";
 document.querySelector("#game").appendChild(canvas);
-const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true, antialias: true }, true);
-const scene = new Scene(engine);
-scene.clearColor = new Color4(0.52, 0.68, 0.79, 1);
-scene.fogMode = Scene.FOGMODE_EXP2;
-scene.fogDensity = 0.0018;
-scene.fogColor = new Color3(0.52,0.64,0.70);
+const engine=new Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true},true);
+engine.setHardwareScalingLevel(Math.min(1.35,1/Math.min(window.devicePixelRatio||1,1.5)));
+const scene=new Scene(engine);
+scene.clearColor=new Color4(0.52,0.68,0.79,1);
+scene.fogMode=Scene.FOGMODE_EXP2;
+scene.fogDensity=0.0015;
 
-const hemi = new HemisphericLight("skyFill", new Vector3(0,1,0), scene);
-hemi.intensity = 0.78;
-hemi.groundColor = new Color3(0.23,0.25,0.22);
-const sun = new DirectionalLight("sun", new Vector3(-0.45,-1,0.28), scene);
-sun.position = new Vector3(80,130,-60);
-sun.intensity = 1.35;
+const hemi=new HemisphericLight("sky-fill",new Vector3(0,1,0),scene);
+hemi.intensity=0.78;
+hemi.groundColor=new Color3(0.22,0.24,0.22);
+const sun=new DirectionalLight("sun",new Vector3(-0.45,-1,0.28),scene);
+sun.position.set(80,130,-60);
+sun.intensity=1.3;
 
-function material(name, color, roughness=0.85){
-  const m = new StandardMaterial(name, scene);
-  m.diffuseColor = Color3.FromHexString(color);
-  m.specularColor = new Color3(0.12,0.12,0.12);
-  m.specularPower = Math.max(8, 128*(1-roughness));
+function mat(name,color,rough=0.8,emissive=null){
+  const m=new StandardMaterial(name,scene);
+  m.diffuseColor=Color3.FromHexString(color);
+  m.specularColor=new Color3(0.18,0.18,0.18);
+  m.specularPower=10+110*(1-rough);
+  if(emissive)m.emissiveColor=Color3.FromHexString(emissive);
   return m;
 }
-const asphalt = material("asphalt","#252a2d");
-const concrete = material("concrete","#777b78");
-const lane = material("lane paint","#d9d4c6");
-const grass = material("grass","#526b49");
-const glass = material("glass","#152b38",0.28);
-const bodyPaint = material("car paint","#a82e25",0.24);
-const rubber = material("rubber","#111315");
-const buildingMats = ["#747a7c","#8a8176","#59666c","#a09684","#626b67"].map((c,i)=>material("building "+i,c));
+const asphalt=mat("aged asphalt","#292d30",0.96);
+const shoulder=mat("road shoulder","#777a76");
+const lane=mat("road markings","#e7e2d5",0.65);
+const grass=mat("terrain grass","#4c6546");
+const concrete=mat("concrete","#686d6e");
+const buildingMats=["#59646b","#77736c","#817c70","#535e62","#918879"].map((c,i)=>mat("district facade "+i,c));
+const glassMats=["#17252c","#1e3038","#263940"].map((c,i)=>mat("building glass "+i, c,0.25));
+const treeMat=mat("tree foliage","#344c35");
+const trunkMat=mat("tree trunk","#514333");
+const lampMat=mat("street lamp","#343a3d");
+const lampGlow=mat("street lamp glow","#fff0c4",0.2,"#f4d59a");
 
-const ground = MeshBuilder.CreateGround("ground",{width:1200,height:1200},scene);
-ground.position.y=-0.16; ground.material=grass;
+const ground=MeshBuilder.CreateGround("terrain",{width:1800,height:1800},scene);
+ground.position.y=-0.2;
+ground.material=grass;
 
-const roadRoot = new TransformNode("roadRoot",scene);
+// A deterministic, continuous road centerline. All streamed segments sample this same curve.
+const ROAD_W=15.5, SEGMENT=100, SEGMENT_COUNT=14, ROWS=40, COLS=8;
+const curveX=z=>Math.sin(z*0.00105)*34+Math.sin(z*0.0027+1.2)*9+Math.sin(z*0.00031)*55;
+const curveSlope=z=>(curveX(z+0.5)-curveX(z-0.5));
+const curveYaw=z=>Math.atan(curveSlope(z));
 const roadSegments=[];
-const SEGMENT=90, COUNT=14, ROAD_W=15;
-function buildRoadSegment(i){
-  const root=new TransformNode("road-segment-"+i,scene);
-  const road=MeshBuilder.CreateGround("road",{width:ROAD_W,height:SEGMENT},scene);
-  road.parent=root; road.position.y=0.015; road.material=asphalt;
-  for(const x of [-ROAD_W/2+0.45,ROAD_W/2-0.45]){
-    const edge=MeshBuilder.CreateBox("edge",{width:0.16,height:0.035,depth:SEGMENT},scene);
-    edge.parent=root; edge.position.set(x,0.05,0); edge.material=lane;
-  }
-  for(let z=-SEGMENT/2+5;z<SEGMENT/2;z+=12){
-    const dash=MeshBuilder.CreateBox("dash",{width:0.16,height:0.025,depth:5},scene);
-    dash.parent=root; dash.position.set(0,0.052,z); dash.material=lane;
-  }
-  root.metadata={index:i,curve:0};
-  return root;
-}
-for(let i=0;i<COUNT;i++){const s=buildRoadSegment(i);s.position.z=i*SEGMENT;roadSegments.push(s);}
-
-const cityRoot=new TransformNode("city",scene);
-const buildings=[];
-function makeBuilding(x,z,w,d,h,seed){
-  const b=MeshBuilder.CreateBox("building",{width:w,height:h,depth:d},scene);
-  b.position.set(x,h/2,z); b.material=buildingMats[seed%buildingMats.length]; b.parent=cityRoot;
-  const roof=MeshBuilder.CreateBox("roof detail",{width:w*0.35,height:0.7,depth:d*0.35},scene);
-  roof.position.set(x,h+0.35,z); roof.material=concrete; roof.parent=cityRoot;
-  buildings.push(b,roof);
-}
-for(let block=0;block<24;block++){
-  const z=block*48-20;
-  for(const side of [-1,1]){
-    const x=side*(20+(block%3)*3);
-    makeBuilding(x,z,12+(block%3)*3,24,12+(block*17%6)*5,block);
-    makeBuilding(x+side*15,z+19,10,14,18+(block*11%7)*4,block+2);
-  }
-}
-
-const car=new TransformNode("player-car",scene);
-const visualFallback=new TransformNode("placeholder-car",scene);
-visualFallback.parent=car;
-const chassis=MeshBuilder.CreateBox("car body",{width:2.05,height:0.62,depth:4.45},scene);
-chassis.parent=visualFallback; chassis.position.y=0.72; chassis.material=bodyPaint;
-const cabin=MeshBuilder.CreateBox("cabin",{width:1.62,height:0.68,depth:2.15},scene);
-cabin.parent=visualFallback; cabin.position.set(0,1.32,-0.28); cabin.material=glass;
-const hood=MeshBuilder.CreateBox("hood",{width:1.9,height:0.12,depth:1.1},scene);
-hood.parent=visualFallback; hood.position.set(0,1.02,1.35); hood.material=bodyPaint;
-const wheels=[];
-for(const x of [-1.04,1.04]) for(const z of [-1.42,1.42]){
-  const wheel=MeshBuilder.CreateCylinder("wheel",{diameter:0.72,height:0.28,tessellation:24},scene);
-  wheel.parent=visualFallback; wheel.rotation.z=Math.PI/2; wheel.position.set(x,0.42,z); wheel.material=rubber; wheels.push(wheel);
-}
-car.position.set(0,0,8);
-
-// The real GLB is downloaded by the repository's asset workflow.
-// Keep the primitive car as a safe fallback if the download or import fails.
-async function loadPlayerCar(){
-  const assetUrl=import.meta.env.BASE_URL+"assets/cars/blue-sports-car.glb";
-  const slash=assetUrl.lastIndexOf("/");
-  const rootUrl=assetUrl.slice(0,slash+1);
-  const fileName=assetUrl.slice(slash+1);
-  try{
-    const imported=await SceneLoader.ImportMeshAsync("",rootUrl,fileName,scene);
-    const modelRoot=new TransformNode("player-car-glb",scene);
-    modelRoot.parent=car;
-    for(const node of [...imported.transformNodes,...imported.meshes]){
-      if(!node.parent) node.parent=modelRoot;
+function makeRoadSegment(index,startZ){
+  const mesh=new Mesh("road-segment-"+index,scene);
+  const positions=[],indices=[],uvs=[];
+  for(let r=0;r<=ROWS;r++){
+    const localZ=SEGMENT*r/ROWS;
+    for(let c=0;c<=COLS;c++){
+      const side=-ROAD_W/2+ROAD_W*c/COLS;
+      positions.push(0,0.02,localZ);
+      uvs.push(c/COLS,r/ROWS);
     }
-    modelRoot.scaling.setAll(1.7);
-    modelRoot.computeWorldMatrix(true);
-    const bounds=modelRoot.getHierarchyBoundingVectors(true);
-    modelRoot.position.y-=bounds.min.y;
-    visualFallback.setEnabled(false);
-    console.info("Loaded CC0 player car GLB",fileName);
-  }catch(error){
-    console.warn("Player car GLB unavailable; using temporary placeholder.",error);
   }
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const a=r*(COLS+1)+c,b=a+COLS+1;
+    indices.push(a,b,a+1,b,b+1,a+1);
+  }
+  const normals=[];
+  VertexData.ComputeNormals(positions,indices,normals);
+  mesh.setVerticesData(VertexBuffer.PositionKind,positions,true);
+  mesh.setVerticesData(VertexBuffer.NormalKind,normals,true);
+  mesh.setVerticesData(VertexBuffer.UVKind,uvs,true);
+  mesh.setIndices(indices);
+  mesh.material=asphalt;
+  mesh.isPickable=false;
+  const markings=new TransformNode("road-markings-"+index,scene);
+  const edgeL=MeshBuilder.CreateBox("edge-left",{width:0.16,height:0.035,depth:SEGMENT},scene);
+  const edgeR=edgeL.clone("edge-right");
+  edgeL.parent=markings;edgeR.parent=markings;
+  edgeL.position.x=-ROAD_W/2+0.38;edgeR.position.x=ROAD_W/2-0.38;
+  edgeL.position.y=edgeR.position.y=0.055;
+  edgeL.material=edgeR.material=lane;
+  const dashes=[];
+  for(let z=6;z<SEGMENT;z+=13){
+    const dash=MeshBuilder.CreateBox("center-dash",{width:0.13,height:0.025,depth:5.2},scene);
+    dash.parent=markings;dash.position.set(0,0.058,z);dash.material=lane;dashes.push(dash);
+  }
+  const s={mesh,markings,startZ};
+  updateRoadSegment(s,startZ);
+  return s;
+}
+function updateRoadSegment(s,startZ){
+  s.startZ=startZ;
+  const mid=startZ+SEGMENT/2, baseX=curveX(mid);
+  const p=s.mesh.getVerticesData(VertexBuffer.PositionKind);
+  let k=0;
+  for(let r=0;r<=ROWS;r++){
+    const z=startZ+SEGMENT*r/ROWS, localZ=SEGMENT*r/ROWS, center=curveX(z)-baseX;
+    for(let c=0;c<=COLS;c++){
+      const side=-ROAD_W/2+ROAD_W*c/COLS;
+      p[k++]=center+side;p[k++]=0.02;p[k++]=localZ;
+    }
+  }
+  const n=[];
+  VertexData.ComputeNormals(p,s.mesh.getIndices(),n);
+  s.mesh.updateVerticesData(VertexBuffer.PositionKind,p);
+  s.mesh.updateVerticesData(VertexBuffer.NormalKind,n);
+  s.mesh.position.set(baseX,0,startZ);
+  s.markings.position.set(baseX,0,startZ);
+  s.markings.rotation.y=curveYaw(mid);
+}
+for(let i=0;i<SEGMENT_COUNT;i++)roadSegments.push(makeRoadSegment(i,i*SEGMENT));
+
+// District props are pooled and moved forward as the road streams.
+const world=new TransformNode("world-props",scene);
+const props=[];
+function addBuilding(xSide,z,seed){
+  const root=new TransformNode("building-block",scene);root.parent=world;
+  const w=10+(seed%4)*2.5,d=13+(seed%3)*3,h=16+(seed*13%9)*5;
+  const body=MeshBuilder.CreateBox("building",{width:w,height:h,depth:d},scene);
+  body.parent=root;body.position.y=h/2;body.material=buildingMats[seed%buildingMats.length];
+  const roof=MeshBuilder.CreateBox("roof-cap",{width:w*0.75,height:0.6,depth:d*0.75},scene);
+  roof.parent=root;roof.position.y=h+0.3;roof.material=concrete;
+  for(let row=0;row<Math.min(4,Math.floor(h/7));row++){
+    const strip=MeshBuilder.CreateBox("window-band",{width:w*0.78,height:0.65,depth:0.04},scene);
+    strip.parent=root;strip.position.set(0,4+row*6,d/2+0.025);strip.material=glassMats[(seed+row)%glassMats.length];
+  }
+  root.position.set(curveX(z)+xSide*(ROAD_W/2+13+(seed%3)*7),0,z);
+  root.rotation.y=curveYaw(z);
+  props.push({root,side:xSide,seed,kind:"building"});
+}
+function addTree(side,z,seed){
+  const root=new TransformNode("roadside-tree",scene);root.parent=world;
+  const trunk=MeshBuilder.CreateCylinder("tree-trunk",{height:4+seed%3,diameter:0.45,tessellation:7},scene);
+  trunk.parent=root;trunk.position.y=2+seed%2;trunk.material=trunkMat;
+  const crown=MeshBuilder.CreateSphere("tree-crown",{diameter:5+seed%3,segments:7},scene);
+  crown.parent=root;crown.position.y=5+seed%2;crown.material=treeMat;
+  root.position.set(curveX(z)+side*(ROAD_W/2+8+(seed%5)*3),0,z);
+  root.rotation.y=seed*0.7;
+  props.push({root,side,seed,kind:"tree"});
+}
+function addStreetLamp(side,z){
+  const root=new TransformNode("streetlamp",scene);root.parent=world;
+  const pole=MeshBuilder.CreateCylinder("lamp-pole",{height:7,diameter:0.12,tessellation:8},scene);
+  pole.parent=root;pole.position.y=3.5;pole.material=lampMat;
+  const arm=MeshBuilder.CreateBox("lamp-arm",{width:2.4,height:0.1,depth:0.12},scene);
+  arm.parent=root;arm.position.set(-side*1.1,6.8,0);arm.material=lampMat;
+  const bulb=MeshBuilder.CreateSphere("lamp-bulb",{diameter:0.35,segments:8},scene);
+  bulb.parent=root;bulb.position.set(-side*2.15,6.7,0);bulb.material=lampGlow;
+  root.position.set(curveX(z)+side*(ROAD_W/2+5),0,z);root.rotation.y=curveYaw(z);
+  props.push({root,side,kind:"lamp"});
+}
+let seed=1;
+for(let z=30;z<SEGMENT*SEGMENT_COUNT;z+=28){
+  const city=z<1100;
+  for(const side of [-1,1]){
+    if(city){addBuilding(side,z,seed++);if(seed%3===0)addBuilding(side,z+12,seed++);}
+    else if(z<2300){addTree(side,z,seed++);if(seed%2===0)addTree(side,z+11,seed++);}
+    else {if(seed%2===0)addTree(side,z,seed++);else addBuilding(side,z,seed++);}
+    if(z<1000&&Math.round(z)%112<28)addStreetLamp(side,z+4);
+  }
+}
+
+// Player controller root: physics uses lateral offset from the curved road centerline.
+const car=new TransformNode("player-car",scene);
+const fallback=new TransformNode("temporary-visual-fallback",scene);fallback.parent=car;
+const fallbackBody=MeshBuilder.CreateBox("fallback-body",{width:2,height:0.62,depth:4.2},scene);
+fallbackBody.parent=fallback;fallbackBody.position.y=0.68;fallbackBody.material=mat("fallback paint","#285c9a",0.25);
+const fallbackCabin=MeshBuilder.CreateBox("fallback-cabin",{width:1.55,height:0.68,depth:2.1},scene);
+fallbackCabin.parent=fallback;fallbackCabin.position.set(0,1.22,-0.22);fallbackCabin.material=mat("fallback glass","#172b38",0.2);
+const fallbackWheels=[];
+for(const x of [-1.03,1.03])for(const z of [-1.35,1.35]){
+  const wheel=MeshBuilder.CreateCylinder("fallback-wheel",{diameter:0.68,height:0.27,tessellation:20},scene);
+  wheel.parent=fallback;wheel.rotation.z=Math.PI/2;wheel.position.set(x,0.36,z);wheel.material=mat("fallback rubber","#101214");
+  fallbackWheels.push(wheel);
+}
+car.position.set(curveX(8),0,8);
+let playerModel=null;
+async function loadPlayerCar(){
+  try{
+    const base=import.meta.env.BASE_URL+"assets/cars/";
+    const imported=await SceneLoader.ImportMeshAsync("",base,"blue-sports-car.glb",scene);
+    playerModel=new TransformNode("player-car-model",scene);playerModel.parent=car;
+    for(const node of [...imported.transformNodes,...imported.meshes]){
+      if(!node.parent)node.parent=playerModel;
+    }
+    playerModel.scaling.setAll(1.72);
+    playerModel.computeWorldMatrix(true);
+    const bounds=playerModel.getHierarchyBoundingVectors(true);
+    playerModel.position.y-=bounds.min.y;
+    fallback.setEnabled(false);
+    console.info("Temporary CC0 GLB player model loaded.");
+  }catch(e){console.warn("GLB load failed; temporary primitive fallback remains.",e);}
 }
 loadPlayerCar();
 
 const camera=new FollowCamera("follow-camera",new Vector3(0,5,-12),scene);
-camera.lockedTarget=car; camera.radius=12; camera.heightOffset=4.2; camera.rotationOffset=180;
-camera.cameraAcceleration=0.045; camera.maxCameraSpeed=30; camera.attachControl(canvas,true);
+camera.lockedTarget=car;camera.radius=13;camera.heightOffset=4.4;camera.rotationOffset=180;
+camera.cameraAcceleration=0.045;camera.maxCameraSpeed=35;camera.attachControl(canvas,true);
+
 const keys=new Set();
 scene.onKeyboardObservable.add(info=>{
-  const e=info.event;
-  if(info.type===KeyboardEventTypes.KEYDOWN) keys.add(e.key.toLowerCase());
-  if(info.type===KeyboardEventTypes.KEYUP) keys.delete(e.key.toLowerCase());
+  const k=info.event.key.toLowerCase();
+  if(info.type===KeyboardEventTypes.KEYDOWN)keys.add(k);
+  if(info.type===KeyboardEventTypes.KEYUP)keys.delete(k);
 });
-let speed=0, steering=0, cameraMode=0, lastZ=0, elapsed=0;
-window.addEventListener("keydown",e=>{if(e.key.toLowerCase()==="c"){cameraMode=(cameraMode+1)%2;camera.radius=cameraMode?7:12;camera.heightOffset=cameraMode?2.5:4.2;}});
-function smooth(a,b,t){return a+(b-a)*t;}
-function updateWorld(){
-  const center=car.position.z;
-  for(const s of roadSegments){
-    if(s.position.z+SEGMENT<center-SEGMENT){
-      s.position.z+=COUNT*SEGMENT;
+let speed=0,lateralSpeed=0,steer=0,cameraMode=0,elapsed=0,paused=false;
+const speedEl=document.querySelector("#speed");
+const pauseButton=document.querySelector("#pause");
+const cameraButton=document.querySelector("#camera");
+function smooth(a,b,t){return a+(b-a)*Math.min(1,t);}
+function setPaused(value){paused=value;pauseButton.textContent=paused?"ПРОДОЛЖИТЬ":"ПАУЗА";}
+pauseButton.addEventListener("click",()=>setPaused(!paused));
+cameraButton.addEventListener("click",()=>{
+  cameraMode=(cameraMode+1)%3;
+  camera.radius=[13,7,19][cameraMode];camera.heightOffset=[4.4,2.4,7][cameraMode];
+});
+window.addEventListener("keydown",e=>{
+  if(e.key.toLowerCase()==="c"){cameraButton.click();}
+  if(e.key==="Escape")setPaused(!paused);
+});
+function bindHold(id,key){
+  const el=document.getElementById(id);
+  const down=e=>{e.preventDefault();keys.add(key);};
+  const up=e=>{e.preventDefault();keys.delete(key);};
+  el.addEventListener("pointerdown",down);
+  ["pointerup","pointercancel","pointerleave"].forEach(n=>el.addEventListener(n,up));
+}
+bindHold("touch-left","arrowleft");bindHold("touch-right","arrowright");
+bindHold("touch-gas","arrowup");bindHold("touch-brake","arrowdown");
+
+function updateStreaming(){
+  const z=car.position.z;
+  for(const s of roadSegments)if(s.startZ+SEGMENT<z-SEGMENT)updateRoadSegment(s,s.startZ+SEGMENT*SEGMENT_COUNT);
+  for(const p of props){
+    if(p.root.position.z<z-95){
+      const nextZ=p.root.position.z+SEGMENT*SEGMENT_COUNT;
+      p.root.position.z=nextZ;
+      p.root.position.x=curveX(nextZ)+p.side*(ROAD_W/2+(p.kind==="building"?13+(p.seed%3)*7:p.kind==="lamp"?5:8+(p.seed%5)*3));
+      p.root.rotation.y=curveYaw(nextZ);
     }
   }
-  // Recycle modular city blocks ahead of the player to keep the world unbounded.
-  for(const b of buildings){
-    if(b.position.z<center-100)b.position.z+=24*48;
-  }
+}
+function updateLighting(dt){
+  elapsed+=dt;
+  const phase=(elapsed/720)%1;
+  const sunHeight=Math.sin(phase*Math.PI*2-Math.PI/2);
+  const daylight=Math.max(0,Math.min(1,(sunHeight+0.12)/0.55));
+  sun.direction=new Vector3(-0.45,-Math.max(0.08,sunHeight),0.28);
+  sun.intensity=0.12+daylight*1.35;
+  hemi.intensity=0.22+daylight*0.58;
+  const sky=Color3.Lerp(new Color3(0.018,0.026,0.052),new Color3(0.48,0.65,0.78),daylight);
+  scene.fogColor=sky;
+  scene.clearColor=new Color4(sky.r,sky.g,sky.b,1);
+  scene.fogDensity=0.00135+daylight*0.00025;
 }
 scene.onBeforeRenderObservable.add(()=>{
-  const dt=Math.min(engine.getDeltaTime()/1000,0.04);
-  elapsed+=dt;
+  if(paused)return;
+  const dt=Math.min(engine.getDeltaTime()/1000,0.033);
   const throttle=keys.has("w")||keys.has("arrowup");
   const brake=keys.has(" ")||keys.has("s")||keys.has("arrowdown");
   const left=keys.has("a")||keys.has("arrowleft");
   const right=keys.has("d")||keys.has("arrowright");
-  const target=throttle?52:0;
-  speed=smooth(speed,brake?0:target,dt*(brake?3.8:0.42));
-  steering=smooth(steering,(left?-1:0)+(right?1:0),dt*4.5);
-  car.rotation.y=smooth(car.rotation.y,-steering*0.34,dt*2.8);
-  car.position.x+=steering*speed*dt*0.027;
-  car.position.x=Math.max(-5.4,Math.min(5.4,car.position.x));
+  const steerInput=(right?1:0)-(left?1:0);
+  steer=smooth(steer,steerInput,dt*6.5);
+  const accel=throttle?17:0;
+  const braking=brake?27:0;
+  speed+= (accel-braking-(0.22*speed+0.012*speed*speed))*dt;
+  speed=Math.max(0,Math.min(67,speed));
+  const grip=Math.max(0.35,1-speed/100);
+  const desiredLateral=steer*speed*0.48;
+  lateralSpeed=smooth(lateralSpeed,desiredLateral,dt*(2.2+grip*4));
+  let roadOffset=(car.position.x-curveX(car.position.z));
+  roadOffset+=lateralSpeed*dt;
+  const edge=ROAD_W/2-1.15;
+  if(Math.abs(roadOffset)>edge){
+    roadOffset=Math.sign(roadOffset)*edge;
+    lateralSpeed*=-0.22;
+    speed=Math.max(0,speed-10*dt);
+  }
   car.position.z+=speed*dt;
-  wheels.forEach(w=>w.rotation.x+=speed*dt*0.55);
-  const curve=Math.sin(car.position.z*0.0015)*0.0008;
-  roadSegments.forEach(s=>{s.position.x=-Math.sin(s.position.z*0.0015)*18;});
-  cityRoot.position.x=0;
-  sun.direction=new Vector3(-0.45,-Math.max(0.22,Math.sin(elapsed*0.025)),0.28);
-  const day=0.55+0.45*Math.sin(elapsed*0.025);
-  sun.intensity=0.35+day*1.25;
-  hemi.intensity=0.35+day*0.5;
-  scene.fogColor=Color3.Lerp(new Color3(0.025,0.035,0.065),new Color3(0.52,0.64,0.70),day);
-  scene.clearColor=new Color4(scene.fogColor.r,scene.fogColor.g,scene.fogColor.b,1);
-  scene.fogDensity=0.0015+day*0.0005;
-  document.querySelector("#speed").textContent=String(Math.round(speed*3.6)).padStart(3,"0");
-  updateWorld();
+  car.position.x=curveX(car.position.z)+roadOffset;
+  const roadAngle=curveYaw(car.position.z);
+  const slipYaw=Math.atan2(lateralSpeed,Math.max(5,speed))*0.55;
+  car.rotation.y=roadAngle+slipYaw;
+  car.rotation.z=smooth(car.rotation.z,-steer*0.045*Math.min(1,speed/20),dt*4);
+  fallbackWheels.forEach(w=>w.rotation.x+=speed*dt*0.8);
+  if(playerModel){
+    playerModel.rotation.y=0;
+  }
+  camera.lockedTarget=car;
+  updateStreaming();
+  updateLighting(dt);
+  speedEl.textContent=String(Math.round(speed*3.6)).padStart(3,"0");
 });
+
 engine.runRenderLoop(()=>scene.render());
 window.addEventListener("resize",()=>engine.resize());
 scene.executeWhenReady(()=>document.querySelector("#loading").classList.add("hidden"));
