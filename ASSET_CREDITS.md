@@ -1,24 +1,26 @@
 # Asset credits
 
-## Player car
+## Vehicle fleet
 
-- Model: **Mid-Engine Supercar** by vinish.dev.
-- Source: https://vinish.dev/free-3d-models/premium-vehicles
-- File: `assets/cars/mid-engine-supercar.glb` (8,603,100 bytes).
-- License: Creative Commons Attribution 4.0 (CC BY 4.0).
-- Required attribution: "Mid-Engine Supercar" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.
-- Verified GLB 2.0, 30 meshes and 36 nodes. Four independently named wheel nodes (`Wheel_FL`, `Wheel_FR`, `Wheel_RL`, `Wheel_RR`) and `Steering_Wheel` are present. The source also contains LOD scenes and a collision scene; runtime LOD/collision integration remains future work.
+All four models are by vinish.dev and are licensed under Creative Commons Attribution 4.0 (CC BY 4.0). Required attribution: "Vehicle models by vinish.dev" (https://vinish.dev/free-3d-models/), CC BY 4.0.
+
+- **Mid-Engine Supercar** — `assets/cars/mid-engine-supercar.glb` (8,603,100 bytes); player vehicle.
+- **V12 Grand Tourer** — `assets/cars/v12-grand-tourer.glb` (8,505,212 bytes); traffic.
+- **Flagship Luxury Saloon** — `assets/cars/flagship-luxury-saloon.glb` (10,088,444 bytes); traffic.
+- **Electric Luxury Fastback** — `assets/cars/electric-luxury-fastback.glb` (8,256,644 bytes); traffic.
+
+Each downloaded GLB was validated as GLB 2.0 and contains four separately named wheel nodes (`Wheel_FL`, `Wheel_FR`, `Wheel_RL`, `Wheel_RR`). The publisher describes the pack as including detailed interiors, engine bays, LOD scenes and collision geometry. Runtime LOD and collision-scene integration remain future work.
 
 ## Road surface
 
-- Asset: Asphalt 02 by Rob Tuytel.
+- **Asphalt 02** by Rob Tuytel.
 - Source: https://polyhaven.com/a/asphalt_02
 - Files: `public/assets/textures/asphalt_02_*_2k.jpg` (diffuse, OpenGL normal and roughness).
 - License: CC0 1.0 Universal.
 
-## Countryside ground texture
+## Countryside ground
 
+- **Grass Ground** by Charlotte Baglioni.
 - Source: https://polyhaven.com/a/grass_ground
-- Author: Charlotte Baglioni.
 - Files: `public/assets/textures/grass_ground_*_2k.jpg` (diffuse, OpenGL normal and roughness).
 - License: CC0 1.0 Universal.
