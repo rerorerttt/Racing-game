@@ -31,7 +31,13 @@ function mat(name,color,rough=0.8,emissive=null){
   if(emissive)m.emissiveColor=Color3.FromHexString(emissive);
   return m;
 }
-const asphalt=mat("aged asphalt","#292d30",0.96);\nconst textureBase=import.meta.env.BASE_URL+"assets/textures/";\nasphalt.diffuseTexture=new Texture(textureBase+"asphalt_02_diff_2k.jpg",scene,false,false,Texture.TRILINEAR_SAMPLINGMODE);\nasphalt.bumpTexture=new Texture(textureBase+"asphalt_02_nor_gl_2k.jpg",scene,false,false,Texture.TRILINEAR_SAMPLINGMODE);\nasphalt.diffuseTexture.uScale=2;asphalt.diffuseTexture.vScale=28;\nasphalt.bumpTexture.uScale=2;asphalt.bumpTexture.vScale=28;\nasphalt.specularColor=new Color3(0.055,0.055,0.055);asphalt.specularPower=10;
+const asphalt=mat("aged asphalt","#292d30",0.96);
+const textureBase=import.meta.env.BASE_URL+"assets/textures/";
+asphalt.diffuseTexture=new Texture(textureBase+"asphalt_02_diff_2k.jpg",scene,false,false,Texture.TRILINEAR_SAMPLINGMODE);
+asphalt.bumpTexture=new Texture(textureBase+"asphalt_02_nor_gl_2k.jpg",scene,false,false,Texture.TRILINEAR_SAMPLINGMODE);
+asphalt.diffuseTexture.uScale=2;asphalt.diffuseTexture.vScale=28;
+asphalt.bumpTexture.uScale=2;asphalt.bumpTexture.vScale=28;
+asphalt.specularColor=new Color3(0.055,0.055,0.055);asphalt.specularPower=10;
 const shoulder=mat("road shoulder","#777a76");
 const lane=mat("road markings","#e7e2d5",0.65);
 const grass=mat("terrain grass","#4c6546");
