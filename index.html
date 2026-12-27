@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#090d12" />
   <title>Infinite Racer</title>
 </head>
@@ -10,8 +10,13 @@
   <div id="game"></div>
   <div id="hud">
     <div class="brand">INFINITE <span>RACER</span></div>
+    <div class="top-actions"><button id="camera" type="button">КАМЕРА · C</button><button id="pause" type="button">ПАУЗА</button></div>
     <div class="speed"><strong id="speed">000</strong><small>KM/H</small></div>
-    <div class="help">WASD / стрелки — управление · Пробел — тормоз · C — камера</div>
+    <div class="help">WASD / стрелки — управление · Пробел — тормоз · C — камера · Esc — пауза</div>
+    <div class="touch-controls">
+      <div class="touch-steer"><button id="touch-left" aria-label="Влево">◀</button><button id="touch-right" aria-label="Вправо">▶</button></div>
+      <div class="touch-pedals"><button id="touch-brake" aria-label="Тормоз">ТОРМОЗ</button><button id="touch-gas" aria-label="Газ">ГАЗ</button></div>
+    </div>
   </div>
   <div id="loading">ЗАГРУЗКА МИРА…</div>
   <script type="module" src="/src/main.js"></script>
