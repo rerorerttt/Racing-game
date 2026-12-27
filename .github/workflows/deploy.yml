@@ -26,6 +26,10 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Stage runtime vehicle model
+        run: |
+          mkdir -p public/assets/cars
+          cp assets/cars/mid-engine-supercar.glb public/assets/cars/mid-engine-supercar.glb
       - name: Build
         run: npm run build
       - name: Upload Pages artifact
