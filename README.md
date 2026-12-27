@@ -31,4 +31,4 @@ npm run dev
 The current driving model is custom arcade handling, not a validated full vehicle simulation. The world still needs authored road junctions and branching route logic, richer city and countryside asset sets, varied traffic and opponent AI, proper suspension and tyre-force physics, damage, race modes, audio design, menus, settings, save data, and performance profiling on target hardware. These are being added and tested incrementally.
 
 ## Asset policy
-Vehicle and environment assets must have documented redistribution rights. Sources and required attribution are recorded in `ASSET_CREDITS.md`. The current car is temporary and will be replaced when the selected higher-detail, game-ready model is integrated.
+Vehicle and environment assets must have documented redistribution rights. Sources and required attribution are recorded in `ASSET_CREDITS.md`. The current player car is a high-detail game-ready supercar with separate wheel nodes. Its source requires CC BY 4.0 attribution, recorded in `ASSET_CREDITS.md`.
