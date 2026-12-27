@@ -1,0 +1,99 @@
+name: Download CC0 road surface textures
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/fetch-environment-assets.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  textures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download Poly Haven Asphalt 02 2K maps
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, pathlib, urllib.request
+
+          headers={"User-Agent":"InfiniteRacer/0.1 (https://github.com/rerorerttt/Racing-game; browser racing game assets)"}
+          def get_json(url):
+              req=urllib.request.Request(url,headers=headers)
+              with urllib.request.urlopen(req,timeout=60) as response:
+                  return json.loads(response.read().decode("utf-8"))
+
+          manifest=get_json("https://api.polyhaven.com/files/asphalt_02")
+          leaves=[]
+          def walk(value,path=()):
+              if isinstance(value,dict):
+                  if isinstance(value.get("url"),str):
+                      leaves.append((path,value))
+                  else:
+                      for key,item in value.items():
+                          walk(item,path+(str(key),))
+              elif isinstance(value,list):
+                  for index,item in enumerate(value):
+                      walk(item,path+(str(index),))
+          walk(manifest)
+
+          wanted={"diff":"asphalt_02_diff_2k.jpg","nor_gl":"asphalt_02_nor_gl_2k.jpg","rough":"asphalt_02_rough_2k.jpg"}
+          selected={}
+          for path,item in leaves:
+              joined="/".join(path).lower()
+              if "2k" not in joined or "jpg" not in joined:
+                  continue
+              for key in wanted:
+                  if key in joined and key not in selected:
+                      selected[key]=item["url"]
+          print("Selected maps:",json.dumps({k:"found" for k in selected}))
+          if set(selected)!=set(wanted):
+              print("Available 2K JPG entries:")
+              for path,item in leaves:
+                  joined="/".join(path).lower()
+                  if "2k" in joined and "jpg" in joined:
+                      print(joined,item["url"])
+              raise SystemExit("Could not identify all required Asphalt 02 maps; no partial asset set will be committed.")
+
+          out=pathlib.Path("public/assets/textures")
+          out.mkdir(parents=True,exist_ok=True)
+          for key,filename in wanted.items():
+              req=urllib.request.Request(selected[key],headers=headers)
+              with urllib.request.urlopen(req,timeout=120) as response:
+                  data=response.read()
+              if len(data)<100_000 or data[:2]!=b"\\xff\\xd8":
+                  raise SystemExit(f"Invalid JPEG for {filename}: {len(data)} bytes")
+              (out/filename).write_bytes(data)
+              print(f"Downloaded {filename}: {len(data):,} bytes")
+          PY
+      - name: Record attribution and commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! grep -q "Asphalt 02" ASSET_CREDITS.md; then
+            cat >> ASSET_CREDITS.md <<'EOF'
+
+          ## Road surface texture
+
+          - Source: https://polyhaven.com/a/asphalt_02
+          - Author: Rob Tuytel.
+          - Files: `public/assets/textures/asphalt_02_*_2k.jpg` (diffuse, OpenGL normal and roughness).
+          - License: CC0 1.0 Universal.
+          EOF
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/assets/textures ASSET_CREDITS.md
+          if git diff --cached --quiet; then
+            echo "Road texture assets are already current."
+            exit 0
+          fi
+          git commit -m "Add CC0 asphalt PBR texture maps"
+          git push origin main
