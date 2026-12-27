@@ -49,7 +49,7 @@ jobs:
             }
           })().catch(e => { console.error(e); process.exit(1); });
           JS
-          node /tmp/download-car.cjs
+          NODE_PATH="$GITHUB_WORKSPACE/node_modules" node /tmp/download-car.cjs
           python - <<'PY'
           import json, struct
           from pathlib import Path
