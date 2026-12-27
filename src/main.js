@@ -102,6 +102,7 @@ async function loadPlayerCar(){
   try{
     const imported=await SceneLoader.ImportMeshAsync("",rootUrl,fileName,scene);
     const modelRoot=new TransformNode("player-car-glb",scene);
+    modelRoot.parent=car;
     for(const node of [...imported.transformNodes,...imported.meshes]){
       if(!node.parent) node.parent=modelRoot;
     }
