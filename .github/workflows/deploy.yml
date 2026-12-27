@@ -47,6 +47,8 @@ jobs:
           curl --fail --silent http://127.0.0.1:4173/Racing-game/assets/cars/mid-engine-supercar.glb -o /dev/null
           curl --fail --silent --head http://127.0.0.1:4173/Racing-game/assets/textures/asphalt_02_diff_2k.jpg >/dev/null
           curl --fail --silent --head http://127.0.0.1:4173/Racing-game/assets/textures/asphalt_02_nor_gl_2k.jpg >/dev/null
+          curl --fail --silent --head http://127.0.0.1:4173/Racing-game/assets/textures/grass_ground_diff_2k.jpg >/dev/null
+          curl --fail --silent --head http://127.0.0.1:4173/Racing-game/assets/textures/grass_ground_nor_gl_2k.jpg >/dev/null
           echo "Built game, vehicle GLB and road textures are served correctly."
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
