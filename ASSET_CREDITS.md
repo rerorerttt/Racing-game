@@ -19,3 +19,10 @@ No third-party 3D assets have been integrated yet. The initial prototype uses pr
 - License: CC BY 4.0; attribution required in the game credits.
 - Verified GLB 2.0, 30 meshes, 36 nodes; independently named `Wheel_FL`, `Wheel_FR`, `Wheel_RL`, `Wheel_RR`, plus `Steering_Wheel` and LOD wheel sets.
 - The source model includes full interior, engine bay, LOD scenes and collision scene; current Babylon integration loads the default high-detail scene and animates the four wheel nodes. LOD/collision scene selection remains to be wired into runtime.
+
+## Road surface texture
+
+- Source: https://polyhaven.com/a/asphalt_02
+- Author: Rob Tuytel.
+- Files: `public/assets/textures/asphalt_02_*_2k.jpg` (diffuse, OpenGL normal and roughness).
+- License: CC0 1.0 Universal.
