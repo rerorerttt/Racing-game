@@ -217,17 +217,32 @@ async function loadPlayerCar(){
     steeringWheel=findNode("Steering_Wheel");
     if(playerWheels.length!==4)throw new Error("The downloaded car does not expose all four wheel nodes.");
     fallback.setEnabled(false);
-    for(let i=0;i<4;i++){
-      const clone=playerModel.clone("traffic-car-"+i);
-      if(!clone)continue;
-      clone.parent=null;
-      clone.scaling.setAll(1.0)
-      const z=car.position.z+95+i*72;
-      const offset=(i%2===0?-3.7:3.7);
+    const trafficSpecs=[
+      {file:"v12-grand-tourer.glb",offset:-3.7,speed:19,z:150},
+      {file:"flagship-luxury-saloon.glb",offset:3.7,speed:22,z:260},
+      {file:"electric-luxury-fastback.glb",offset:-3.7,speed:26,z:370}
+    ];
+    for(const spec of trafficSpecs){
+      try{
+        const trafficImport=await SceneLoader.ImportMeshAsync("",base,spec.file,scene);
+        const root=new TransformNode("traffic-"+spec.file,scene);
+        const parts=[...trafficImport.transformNodes,...trafficImport.meshes];
+        for(const node of parts)if(!node.parent)node.parent=root;
+        const wheels=parts.filter(n=>/^Wheel_(FL|FR|RL|RR)$/.test(n.name));
+        root.position.set(curveX(car.position.z+spec.z)+spec.offset,0,car.position.z+spec.z);
+        root.rotation.y=curveYaw(root.position.z);
+        traffic.push({root,offset:spec.offset,speed:spec.speed,wheels});
+        console.info("Traffic model loaded:",spec.file);
+      }catch(error){console.warn("Traffic model skipped:",spec.file,error);}
+    }
+    const clone=playerModel.clone("traffic-player-clone");
+    if(clone){
+      clone.parent=null;clone.scaling.setAll(1.0);
+      const z=car.position.z+480,offset=3.7;
       clone.position.set(curveX(z)+offset,0,z);
       const parts=[...clone.getChildTransformNodes(true),...clone.getChildMeshes(true)];
       const wheels=parts.filter(n=>/^Wheel_(FL|FR|RL|RR)$/.test(n.name));
-      traffic.push({root:clone,offset,speed:19+(i%4)*3.2,wheels});
+      traffic.push({root:clone,offset,speed:28,wheels});
     }
     console.info("Detailed game-ready supercar and traffic fleet loaded.");
   }catch(e){console.warn("GLB load failed; temporary primitive fallback remains.",e);}
