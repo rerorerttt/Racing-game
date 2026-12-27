@@ -60,10 +60,14 @@ const trunkMat=mat("tree trunk","#514333");
 const lampMat=mat("street lamp","#343a3d");
 const lampGlow=mat("street lamp glow","#fff0c4",0.2,"#f4d59a");
 
-const ground=MeshBuilder.CreateGround("terrain",{width:1800,height:1800},scene);
-ground.position.y=-0.2;
-ground.material=grass;
-ground.receiveShadows=true;
+const TERRAIN_LENGTH=1200,TERRAIN_COUNT=4;
+const terrainTiles=[];
+for(let i=0;i<TERRAIN_COUNT;i++){
+  const tile=MeshBuilder.CreateGround("terrain-tile-"+i,{width:1800,height:TERRAIN_LENGTH},scene);
+  tile.position.set(0,-0.2,i*TERRAIN_LENGTH);
+  tile.material=grass;tile.receiveShadows=true;
+  terrainTiles.push(tile);
+}
 
 // A deterministic, continuous road centerline. All streamed segments sample this same curve.
 const ROAD_W=15.5, SEGMENT=100, SEGMENT_COUNT=14, ROWS=40, COLS=8;
@@ -383,6 +387,9 @@ bindHold("touch-gas","arrowup");bindHold("touch-brake","arrowdown");
 
 function updateStreaming(){
   const z=car.position.z;
+  for(const tile of terrainTiles){
+    if(tile.position.z+TERRAIN_LENGTH/2<z-100)tile.position.z+=TERRAIN_LENGTH*TERRAIN_COUNT;
+  }
   for(const s of roadSegments)if(s.startZ+SEGMENT<z-SEGMENT)updateRoadSegment(s,s.startZ+SEGMENT*SEGMENT_COUNT);
   for(const branch of branchSegments){
     if(branch.startZ+BRANCH_LENGTH<z-80){
@@ -477,9 +484,11 @@ scene.onBeforeRenderObservable.add(()=>{
       if(!blocked)t.targetOffset=candidate;
       t.laneTimer=9+Math.random()*12;
     }
+    const previousOffset=t.offset;
     t.offset=smooth(t.offset,t.targetOffset,dt*0.3);
+    const laneVelocity=(t.offset-previousOffset)/Math.max(dt,0.001);
     t.root.position.x=curveX(t.root.position.z)+t.offset;
-    t.root.rotation.y=curveYaw(t.root.position.z);
+    t.root.rotation.y=curveYaw(t.root.position.z)+Math.atan2(laneVelocity,Math.max(5,t.speed))*0.35;
     t.wheels.forEach(w=>w.rotation.x+=t.speed*dt/0.39);
     const dz=t.root.position.z-car.position.z;
     const dx=t.root.position.x-car.position.x;
