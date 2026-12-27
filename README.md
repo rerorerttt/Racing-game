@@ -18,17 +18,18 @@ npm run dev
 
 ## Implemented foundation
 - Babylon.js 3D scene with a continuously curved road generated from one shared centerline.
-- Streamed road segments and pooled roadside objects, so the driving space can extend indefinitely without retaining every past segment.
-- District cycling between urban blocks and greener roadside sections.
+- Streamed road segments and pooled roadside objects, allowing the road and environment to continue indefinitely.
+- Long urban and green districts that cycle as the player advances.
+- Four detailed game-ready vehicle models: a player supercar plus three distinct traffic vehicles. All four have separate wheel nodes; player steering and wheel rotation are animated.
+- CC0 asphalt and countryside-ground diffuse and normal maps.
 - Basic acceleration, braking, lateral grip, road-edge response and collision response against traffic.
-- Traffic vehicles are cloned from the currently loaded car asset.
 - Day/night lighting and fog cycle.
 - HUD with speed, gear and RPM bar; synthesized engine and tyre sounds.
-- Desktop and touch input, pause and three camera distances.
-- Runtime GLB loading with a visible fallback if the model fails to load.
+- Desktop and touch input, pause, three camera distances and an in-game asset credits panel.
+- GitHub Actions build with checks that the player/traffic GLBs and terrain textures are included in the production output.
 
 ## Still required before calling this a finished game
-The current driving model is custom arcade handling, not a validated full vehicle simulation. The world still needs authored road junctions and branching route logic, richer city and countryside asset sets, varied traffic and opponent AI, proper suspension and tyre-force physics, damage, race modes, audio design, menus, settings, save data, and performance profiling on target hardware. These are being added and tested incrementally.
+The current driving model is custom arcade handling, not a validated full vehicle simulation. The world still needs authored road junctions and branching route logic, richer city and countryside asset sets, more varied traffic and opponent AI, proper suspension and tyre-force physics, damage, race modes, designed audio, menus, settings, save data, and performance profiling on target hardware. These are being added and tested incrementally.
 
 ## Asset policy
-Vehicle and environment assets must have documented redistribution rights. Sources and required attribution are recorded in `ASSET_CREDITS.md`; the player car requires a CC BY 4.0 attribution. The current player car is a high-detail game-ready supercar with separate wheel nodes. Its source requires CC BY 4.0 attribution, recorded in `ASSET_CREDITS.md`.
+Vehicle and environment assets have documented redistribution rights. See `ASSET_CREDITS.md` and the in-game Credits panel. Vehicle models require CC BY 4.0 attribution; Poly Haven textures are CC0.
