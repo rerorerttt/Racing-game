@@ -15,3 +15,10 @@
 - Source: https://polyhaven.com/a/asphalt_02
 - Files: `public/assets/textures/asphalt_02_*_2k.jpg` (diffuse, OpenGL normal and roughness).
 - License: CC0 1.0 Universal.
+
+## Countryside ground texture
+
+- Source: https://polyhaven.com/a/grass_ground
+- Author: Charlotte Baglioni.
+- Files: `public/assets/textures/grass_ground_*_2k.jpg` (diffuse, OpenGL normal and roughness).
+- License: CC0 1.0 Universal.
