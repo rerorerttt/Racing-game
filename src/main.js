@@ -24,7 +24,7 @@ skyDome.isPickable=false;skyDome.infiniteDistance=true;
 const skyMat=new StandardMaterial("panoramic-sky-material",scene);
 skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.emissiveColor=Color3.White();
 skyMat.diffuseTexture=new Texture(import.meta.env.BASE_URL+"assets/sky/urban_street_01.jpg",scene,false,true,Texture.TRILINEAR_SAMPLINGMODE);
-skyMat.diffuseTexture.coordinatesMode=Texture.FIXED_EQUIRECTANGULAR_MODE;skyMat.diffuseTexture.level=0.82;skyDome.material=skyMat;
+skyMat.diffuseTexture.level=0.82;skyDome.material=skyMat;
 
 const hemi=new HemisphericLight("sky-fill",new Vector3(0,1,0),scene);
 hemi.intensity=0.78;
@@ -235,7 +235,7 @@ function addTree(side,z,seed){
  const root=new TransformNode("roadside-tree-billboard",scene);root.parent=world;
  const height=10+(seed%5)*1.1,width=6.2+(seed%4)*.7;
  const a=MeshBuilder.CreatePlane("tree-card-a",{width,height,sideOrientation:Mesh.DOUBLESIDE},scene),b=MeshBuilder.CreatePlane("tree-card-b",{width,height,sideOrientation:Mesh.DOUBLESIDE},scene);
- a.parent=root;b.parent=root;a.position.y=height/2;b.position.y=height/2;b.rotation.y=Math.PI/2;a.material=b.material=treeBillboardMat;a.billboardMode=Mesh.BILLBOARDMODE_Y;b.billboardMode=Mesh.BILLBOARDMODE_Y;
+ a.parent=root;b.parent=root;a.position.y=height/2;b.position.y=height/2;b.rotation.y=Math.PI/2;a.material=b.material=treeBillboardMat;
  root.position.set(curveX(z)+side*(ROAD_W/2+11+(seed%5)*4),0,z);props.push({root,side,seed,kind:"tree"});
 }
 function addStreetLamp(side,z){
