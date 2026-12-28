@@ -327,14 +327,11 @@ loadPlayerCar();
 
 const camera=new FollowCamera("follow-camera",new Vector3(0,5,-12),scene);
 camera.lockedTarget=car;camera.radius=13;camera.heightOffset=4.4;camera.rotationOffset=180;
-camera.cameraAcceleration=0.045;camera.maxCameraSpeed=35;camera.attachControl(canvas,true);
+camera.cameraAcceleration=0.045;camera.maxCameraSpeed=35;
+// Do not attach keyboard camera controls: arrow keys belong exclusively to the car.
+// FollowCamera tracks lockedTarget automatically; camera distance changes only via the C button.
 
 const keys=new Set();
-scene.onKeyboardObservable.add(info=>{
-  const k=info.event.key.toLowerCase();
-  if(info.type===KeyboardEventTypes.KEYDOWN)keys.add(k);
-  if(info.type===KeyboardEventTypes.KEYUP)keys.delete(k);
-});
 let speed=0,lateralSpeed=0,steer=0,cameraMode=0,elapsed=0,paused=false,routeBranch=null;
 let audioContext=null,engineTone=null,engineGain=null,skidTone=null,skidGain=null;
 let currentGear=1;
@@ -378,8 +375,8 @@ window.addEventListener("keydown",e=>{
     keys.add(k);
     e.preventDefault();
   }
-  if(k==="c"){cameraButton.click();}
-  if(e.key==="Escape")setPaused(!paused);
+  if(k==="c"&&!e.repeat){cameraButton.click();}
+  if(e.key==="Escape"&&!e.repeat)setPaused(!paused);
 });
 window.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
 window.addEventListener("blur",()=>keys.clear());
