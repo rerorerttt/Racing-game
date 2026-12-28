@@ -1,4 +1,4 @@
-import{S as t}from"./index-DpGf1Xr2.js";const e="selectionVertexShader",i=`attribute position: vec3f;
+import{S as t}from"./index-dYrg6zPh.js";const e="selectionVertexShader",i=`attribute position: vec3f;
 #ifdef INSTANCES
 attribute instanceSelectionId: f32;
 #endif
