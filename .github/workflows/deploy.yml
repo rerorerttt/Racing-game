@@ -77,17 +77,17 @@ jobs:
           print("PNG tree sprites in archive:",pngs)
           if len(pngs)<20: raise SystemExit("Expected at least 20 transparent tree sprite PNGs")
           out=pathlib.Path("public/assets/environment/trees")
-          for i,name in enumerate(pngs[:30]):
+          for i,name in enumerate(pngs[:12]):
               data=archive.read(name)
               if data[:8]!=b"\x89PNG\r\n\x1a\n": raise SystemExit("Invalid PNG: "+name)
               (out/("tree-sprite-"+str(i)+".png")).write_bytes(data)
-          print("Staged",min(len(pngs),30),"tree sprite PNGs")
+          print("Staged",min(len(pngs),12),"tree sprite PNGs")
           PY
           test -s public/assets/environment/city-building.glb
           test -s public/assets/environment/apartment-building.glb
           test -s public/assets/environment/small-apartment-building.glb
           test -s public/assets/sky/cloud_layers_2k.hdr
-          for i in {0..29}; do test -s "public/assets/environment/trees/tree-sprite-$i.png"; done
+          for i in {0..11}; do test -s "public/assets/environment/trees/tree-sprite-$i.png"; done
       - name: Stage runtime vehicle model
         run: |
           mkdir -p public/assets/cars
@@ -112,7 +112,7 @@ jobs:
           curl --fail --silent --head http://127.0.0.1:4173/assets/sky/urban_street_01_2k.hdr >/dev/null
           for asset in city-building apartment-building small-apartment-building; do curl --fail --silent --head "http://127.0.0.1:4173/assets/environment/$asset.glb" >/dev/null; done
           curl --fail --silent --head http://127.0.0.1:4173/assets/sky/cloud_layers_2k.hdr >/dev/null
-          for i in {0..29}; do curl --fail --silent --head "http://127.0.0.1:4173/assets/environment/trees/tree-sprite-$i.png" >/dev/null; done
+          for i in {0..11}; do curl --fail --silent --head "http://127.0.0.1:4173/assets/environment/trees/tree-sprite-$i.png" >/dev/null; done
           curl --fail --silent http://127.0.0.1:4173/assets/cars/v12-grand-tourer.glb -o /dev/null
           curl --fail --silent http://127.0.0.1:4173/assets/cars/flagship-luxury-saloon.glb -o /dev/null
           curl --fail --silent http://127.0.0.1:4173/assets/cars/electric-luxury-fastback.glb -o /dev/null
@@ -150,7 +150,7 @@ jobs:
                 const text=m.text();
                 if(m.type()==="error")errors.push(text);
                 if(text.includes("Traffic model loaded:")||text.includes("Dedicated V12 rival loaded."))trafficLoaded.push(text);
-                if(text.includes("Real city buildings and alpha-cutout tree billboards loaded:"))environmentLoaded=true;
+                if(text.includes("Real city buildings and 2D alpha tree sprites loaded:"))environmentLoaded=true;
               });
               page.on("response",r=>{
                 const url=r.url();
@@ -183,7 +183,7 @@ jobs:
               if(expected.some(name=>models[name]!==200))throw new Error("One or more vehicle GLBs did not load successfully.");
               if(trafficLoaded.length<3)throw new Error("Not all distinct traffic vehicles finished loading.");
               if(!environmentLoaded)throw new Error("Real building and alpha-tree environment assets did not finish loading.");
-              if(Object.keys(treeSprites).length<20||Object.values(treeSprites).some(status=>status!==200))throw new Error("Transparent tree sprite textures did not all load.");
+              if(Object.keys(treeSprites).length<12||Object.values(treeSprites).some(status=>status!==200))throw new Error("Transparent tree sprite textures did not all load.");
               if(!loadingHidden)throw new Error("Scene did not finish loading.");
               if(errors.length)throw new Error("Browser errors: "+errors.join(" | "));
               if(speed<=0)throw new Error("The vehicle did not respond to keyboard throttle.");
