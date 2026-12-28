@@ -1,4 +1,4 @@
-import{S as i}from"./index-DYD_b99A.js";const e="selectionPixelShader",f=`#ifdef INSTANCES
+import{S as i}from"./index-BIMMII3A.js";const e="selectionPixelShader",f=`#ifdef INSTANCES
 flat varying vSelectionId: f32;
 #else
 uniform selectionId: f32;
