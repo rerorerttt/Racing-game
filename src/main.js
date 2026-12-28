@@ -30,7 +30,7 @@ skyDome.isPickable=false;skyDome.infiniteDistance=true;
 const skyMat=new StandardMaterial("urban-skybox-material",scene);
 skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.reflectionTexture=cloudSky;
 skyMat.reflectionTexture.coordinatesMode=Texture.SKYBOX_MODE;
-skyMat.diffuseColor=Color3.Black();skyMat.specularColor=Color3.Black();skyDome.material=skyMat;
+skyMat.diffuseColor=Color3.Black();skyMat.specularColor=Color3.Black();skyMat.emissiveColor=Color3.White();skyMat.reflectionTexture.level=1;skyDome.material=skyMat;
 }
 
 const hemi=new HemisphericLight("sky-fill",new Vector3(0,1,0),scene);
@@ -431,7 +431,7 @@ async function loadPlayerCar(){
       for(const mesh of rivalImport.meshes)if(mesh.getTotalVertices()>0)if(!smokeMode)shadowGenerator.addShadowCaster(mesh);
       for(const node of parts)if(!node.parent)node.parent=root;
       const wheels=parts.filter(n=>/^Wheel_(FL|FR|RL|RR)$/.test(n.name));
-      const z=car.position.z+82,offset=3.7;
+      const z=car.position.z+58,offset=3.7;
       root.position.set(curveX(z)+offset,0,z);root.rotation.y=curveYaw(z);
       traffic.push({root,offset,targetOffset:offset,laneTimer:5,speed:34,wheels,isRival:true});
       console.info("Dedicated V12 rival loaded.");
