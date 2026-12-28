@@ -123,6 +123,8 @@ jobs:
               await page.waitForSelector("#renderCanvas",{timeout:30000});
               for(let i=0;i<35&&(trafficLoaded.length<3||!environmentLoaded);i++)await page.waitForTimeout(1000);
               console.log("Traffic loading wait complete.");
+              await page.waitForFunction(()=>window.__racerDebug&&window.__racerDebug.skyReady,{timeout:30000});
+              console.log("HDR sky ready:",await page.evaluate(()=>window.__racerDebug.skyReady));
               await page.locator("#renderCanvas").click({timeout:5000});
               await page.locator("#renderCanvas").evaluate(e=>e.focus());
               console.log("Canvas focused.");
