@@ -298,10 +298,20 @@ for(let z=30;z<SEGMENT*SEGMENT_COUNT;z+=40){
 
 // Replace nearby blockout props with genuine textured CC0 GLB assets.
 // Keep only a rolling near-field pool instantiated to protect frame time and memory.
-let buildingTemplates=[],treeTemplates=[];
+let buildingTemplates=[],treeMaterials=[];
+function applyTreeSprite(prop){
+  if(prop.spriteApplied||!treeMaterials.length)return;
+  const height=13+(prop.seed%4)*1.5,width=height*0.68;
+  const material=treeMaterials[Math.abs(prop.seed)%treeMaterials.length];
+  const front=MeshBuilder.CreatePlane("tree-alpha-front-"+prop.seed,{width,height,sideOrientation:Mesh.DOUBLESIDE},scene);
+  front.parent=prop.root;front.position.y=height/2;front.material=material;front.isPickable=false;
+  const cross=MeshBuilder.CreatePlane("tree-alpha-cross-"+prop.seed,{width,height,sideOrientation:Mesh.DOUBLESIDE},scene);
+  cross.parent=prop.root;cross.position.y=height/2;cross.rotation.y=Math.PI/2;cross.material=material;cross.isPickable=false;
+  prop.spriteMeshes=[front,cross];prop.spriteApplied=true;
+}
 function applyEnvironmentAsset(prop){
-  if(prop.assetApplied||Math.abs(prop.root.position.z-car.position.z)>360)return;
-  const pool=prop.kind==="building"?buildingTemplates:treeTemplates;
+  if(prop.kind!=="building"||prop.assetApplied||Math.abs(prop.root.position.z-car.position.z)>360)return;
+  const pool=buildingTemplates;
   if(!pool.length)return;
   const template=pool[Math.abs(prop.seed||0)%pool.length];
   const targetHeight=prop.kind==="building"?34+(prop.seed%3)*7:13+(prop.seed%4)*1.5;
@@ -313,6 +323,23 @@ function applyEnvironmentAsset(prop){
   copy.setEnabled(true);copy.scaling.setAll(scale);copy.position.y=-template.minY*scale;if(prop.kind==="tree")copy.rotation.y=(prop.seed%8)*Math.PI/4;
   for(const mesh of copy.getChildMeshes()){mesh.isPickable=false;mesh.receiveShadows=true;}
   prop.assetClone=copy;prop.assetApplied=true;
+}
+async function loadTreeSprites(){
+  const files=Array.from({length:30},(_,i)=>"tree-sprite-"+i+".png");
+  const textures=await Promise.all(files.map(file=>new Promise((resolve,reject)=>{
+    let texture;
+    texture=new Texture(import.meta.env.BASE_URL+"assets/environment/trees/"+file,scene,false,false,Texture.TRILINEAR_SAMPLINGMODE,()=>resolve(texture),(message)=>reject(new Error("Tree sprite "+file+": "+message)));
+  })));
+  treeMaterials=textures.map((texture,index)=>{
+    texture.hasAlpha=true;texture.wrapU=Texture.CLAMP_ADDRESSMODE;texture.wrapV=Texture.CLAMP_ADDRESSMODE;
+    const material=new StandardMaterial("tree-alpha-material-"+index,scene);
+    material.diffuseTexture=texture;material.useAlphaFromDiffuseTexture=true;
+    material.transparencyMode=StandardMaterial.MATERIAL_ALPHATEST;material.alphaCutOff=0.42;
+    material.backFaceCulling=false;material.disableLighting=true;
+    material.emissiveColor=new Color3(1,1,1);material.specularColor=Color3.Black();
+    return material;
+  });
+  for(const prop of props)if(prop.kind==="tree")applyTreeSprite(prop);
 }
 async function loadEnvironmentTemplates(){
   const files=["city-building.glb","apartment-building.glb","small-apartment-building.glb"];
@@ -327,20 +354,9 @@ async function loadEnvironmentTemplates(){
     return {file,group,height,minY:bounds.min.y};
   }));
   buildingTemplates=templates;
-  const treeFiles=Array.from({length:2},(_,i)=>"tree-card-"+i+".glb");
-  const treeResults=await Promise.all(treeFiles.map(async file=>{
-    const result=await SceneLoader.ImportMeshAsync("",import.meta.env.BASE_URL+"assets/environment/trees/",file,scene);
-    const group=new TransformNode("alpha-tree-card-"+file,scene);
-    for(const mesh of result.meshes)if(!mesh.parent)mesh.parent=group;
-    group.computeWorldMatrix(true);
-    const bounds=group.getHierarchyBoundingVectors(true);
-    const height=Math.max(0.01,bounds.max.y-bounds.min.y);
-    group.setEnabled(false);
-    return {file,group,height,minY:bounds.min.y};
-  }));
-  treeTemplates=treeResults;
-  for(const prop of props)if(prop.kind==="building"||prop.kind==="tree")applyEnvironmentAsset(prop);
-  console.info("Real city buildings and alpha-cutout tree billboards loaded:",templates.length,treeResults.length);
+  await loadTreeSprites();
+  for(const prop of props){if(prop.kind==="building")applyEnvironmentAsset(prop);else if(prop.kind==="tree")applyTreeSprite(prop);}
+  console.info("Real city buildings and 2D alpha tree sprites loaded:",templates.length,treeMaterials.length);
 }
 loadEnvironmentTemplates().catch(error=>console.warn("Environment asset fallback:",error));
 
@@ -530,7 +546,7 @@ function updateStreaming(){
       p.root.setEnabled(p.kind==="building"?isUrbanDistrict(nextZ):p.kind==="lamp"?(district<2600||district>=7800):p.kind==="tree"?(isGreenDistrict(nextZ)||(isUrbanDistrict(nextZ)&&district%80<40)):false);
       if(p.assetClone){p.assetClone.dispose(false,false);p.assetClone=null;p.assetApplied=false;for(const mesh of p.placeholderMeshes||[])mesh.isVisible=true;}
     }
-    if(p.kind==="building"||p.kind==="tree")applyEnvironmentAsset(p);
+    if(p.kind==="building")applyEnvironmentAsset(p);else if(p.kind==="tree")applyTreeSprite(p);
   }
 }
 function updateLighting(dt){
