@@ -19,12 +19,12 @@ scene.maxSimultaneousLights=8;
 scene.clearColor=new Color4(0.52,0.68,0.79,1);
 scene.fogMode=Scene.FOGMODE_EXP2;
 scene.fogDensity=0.0015;
-if(!smokeMode){
+{
 // HDR environment supplies a real photographic urban horizon and reflections.
 const urbanHDR=new HDRCubeTexture(import.meta.env.BASE_URL+"assets/sky/urban_street_01_2k.hdr",scene,256,false,true,false,false);
 const cloudSky=new HDRCubeTexture(import.meta.env.BASE_URL+"assets/sky/cloud_layers_2k.hdr",scene,256,false,true,false,false);
 scene.environmentTexture=urbanHDR;
-scene.environmentIntensity=0.72;
+scene.environmentIntensity=0.42;
 const skyDome=MeshBuilder.CreateBox("urban-skybox",{size:4800},scene);
 skyDome.isPickable=false;skyDome.infiniteDistance=true;
 const skyMat=new StandardMaterial("urban-skybox-material",scene);
@@ -300,7 +300,7 @@ for(let z=30;z<SEGMENT*SEGMENT_COUNT;z+=40){
 // Keep only a rolling near-field pool instantiated to protect frame time and memory.
 let buildingTemplates=[],treeTemplates=[];
 function applyEnvironmentAsset(prop){
-  if(smokeMode||prop.assetApplied||Math.abs(prop.root.position.z-car.position.z)>360)return;
+  if(prop.assetApplied||Math.abs(prop.root.position.z-car.position.z)>360)return;
   const pool=prop.kind==="building"?buildingTemplates:treeTemplates;
   if(!pool.length)return;
   const template=pool[Math.abs(prop.seed||0)%pool.length];
@@ -342,7 +342,7 @@ async function loadEnvironmentTemplates(){
   for(const prop of props)if(prop.kind==="building"||prop.kind==="tree")applyEnvironmentAsset(prop);
   console.info("Real city buildings and alpha-cutout tree billboards loaded:",templates.length,treeResults.length);
 }
-if(!smokeMode)loadEnvironmentTemplates().catch(error=>console.warn("Environment asset fallback:",error));
+loadEnvironmentTemplates().catch(error=>console.warn("Environment asset fallback:",error));
 
 // Player controller root: physics uses lateral offset from the curved road centerline.
 const car=new TransformNode("player-car",scene);
