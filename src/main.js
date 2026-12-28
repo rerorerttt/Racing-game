@@ -325,7 +325,7 @@ function applyEnvironmentAsset(prop){
   prop.assetClone=copy;prop.assetApplied=true;
 }
 async function loadTreeSprites(){
-  const files=Array.from({length:30},(_,i)=>"tree-sprite-"+i+".png");
+  const files=Array.from({length:12},(_,i)=>"tree-sprite-"+i+".png");
   const textures=await Promise.all(files.map(file=>new Promise((resolve,reject)=>{
     let texture;
     texture=new Texture(import.meta.env.BASE_URL+"assets/environment/trees/"+file,scene,false,false,Texture.TRILINEAR_SAMPLINGMODE,()=>resolve(texture),(message)=>reject(new Error("Tree sprite "+file+": "+message)));
