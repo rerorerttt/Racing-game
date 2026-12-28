@@ -1,4 +1,4 @@
-import{S as i}from"./index-QcX-PiG2.js";const e="selectionPixelShader",f=`#ifdef INSTANCES
+import{S as i}from"./index-DQR6305K.js";const e="selectionPixelShader",f=`#ifdef INSTANCES
 flat varying vSelectionId: f32;
 #else
 uniform selectionId: f32;
