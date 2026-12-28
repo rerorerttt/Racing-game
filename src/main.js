@@ -268,7 +268,39 @@ for(let z=30;z<SEGMENT*SEGMENT_COUNT;z+=40){
     props[props.length-1].root.setEnabled(false);
     if(z<1400&&Math.round(z)%112<28)addStreetLamp(side,z+4);
   }
+
 }
+
+// Replace blockout props with genuine textured CC0 GLB assets as soon as they are loaded.
+async function loadEnvironmentTemplates(){
+  const files=["city-building.glb","apartment-building.glb","small-apartment-building.glb","oak-tree.glb","ash-tree.glb"];
+  const templates=await Promise.all(files.map(async file=>{
+    const result=await SceneLoader.ImportMeshAsync("",import.meta.env.BASE_URL+"assets/environment/",file,scene);
+    const group=new TransformNode("asset-template-"+file,scene);
+    for(const mesh of result.meshes)if(!mesh.parent)mesh.parent=group;
+    group.computeWorldMatrix(true);
+    const bounds=group.getHierarchyBoundingVectors(true);
+    const height=Math.max(0.01,bounds.max.y-bounds.min.y);
+    group.setEnabled(false);
+    return {file,group,height,minY:bounds.min.y};
+  }));
+  const buildingTemplates=templates.slice(0,3),treeTemplates=templates.slice(3);
+  for(const prop of props){
+    if(prop.kind!=="building"&&prop.kind!=="tree")continue;
+    const pool=prop.kind==="building"?buildingTemplates:treeTemplates;
+    const template=pool[Math.abs(prop.seed||0)%pool.length];
+    const targetHeight=prop.kind==="building"?34+(prop.seed%3)*7:12+(prop.seed%4)*1.8;
+    const scale=targetHeight/template.height;
+    for(const mesh of prop.root.getChildMeshes())mesh.isVisible=false;
+    const copy=template.group.clone("world-"+template.file+"-"+prop.seed,prop.root,false);
+    if(!copy)continue;
+    copy.setEnabled(true);copy.scaling.setAll(scale);copy.position.y=-template.minY*scale;
+    for(const mesh of copy.getChildMeshes()){mesh.isPickable=false;mesh.receiveShadows=true;}
+  }
+  console.info("Real city and tree GLB assets loaded:",templates.length);
+}
+loadEnvironmentTemplates().catch(error=>console.warn("Environment asset fallback:",error));
+
 
 // Player controller root: physics uses lateral offset from the curved road centerline.
 const car=new TransformNode("player-car",scene);
