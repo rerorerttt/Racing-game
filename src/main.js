@@ -491,7 +491,7 @@ function updateStreaming(){
       p.root.rotation.y=curveYaw(nextZ);
       const district=districtAt(nextZ);
       p.root.setEnabled(p.kind==="building"?isUrbanDistrict(nextZ):p.kind==="lamp"?(district<2600||district>=7800):isGreenDistrict(nextZ));
-      if(p.assetClone){p.assetClone.dispose(false,true);p.assetClone=null;p.assetApplied=false;for(const mesh of p.placeholderMeshes||[])mesh.isVisible=true;}
+      if(p.assetClone){p.assetClone.dispose(false,false);p.assetClone=null;p.assetApplied=false;for(const mesh of p.placeholderMeshes||[])mesh.isVisible=true;}
     }
     if(p.kind==="building"||p.kind==="tree")applyEnvironmentAsset(p);
   }
