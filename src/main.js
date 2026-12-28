@@ -391,7 +391,6 @@ loadPlayerCar();
 // Deterministic chase camera: no spring camera, no keyboard camera inputs, no zoom drift.
 const camera=new UniversalCamera("follow-camera",new Vector3(0,5,-13),scene);
 camera.minZ=0.08;camera.fov=0.82;camera.inertia=0;
-cameraDistance=13;cameraHeight=4.4;
 camera.setTarget(car.position.add(new Vector3(0,1.1,8)));
 scene.activeCamera=camera;
 
