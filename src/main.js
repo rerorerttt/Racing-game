@@ -318,7 +318,7 @@ async function loadPlayerCar(){
       clone.position.set(curveX(z)+offset,0,z);
       const parts=[...clone.getChildTransformNodes(true),...clone.getChildMeshes(true)];
       const wheels=parts.filter(n=>/^Wheel_(FL|FR|RL|RR)$/.test(n.name));
-      traffic.push({root:clone,offset,targetOffset:offset,laneTimer:8+Math.random()*8,speed:28,wheels});
+      traffic.push({root:clone,offset,targetOffset:offset,laneTimer:8+Math.random()*8,speed:28,wheels,isRival:true});
     }
     console.info("Detailed game-ready supercar and traffic fleet loaded.");
   }catch(e){console.warn("GLB load failed; temporary primitive fallback remains.",e);}
@@ -353,6 +353,11 @@ function startAudio(){
 window.addEventListener("pointerdown",startAudio,{once:true});
 window.addEventListener("keydown",startAudio,{once:true});
 const speedEl=document.querySelector("#speed");
+const raceInfo=document.createElement("div");
+raceInfo.className="race-info";
+raceInfo.style.cssText="position:fixed;left:30px;top:58px;color:#f3e5d2;font-size:10px;font-weight:800;letter-spacing:2px;text-shadow:0 2px 8px #000;pointer-events:none;";
+raceInfo.textContent="RIVAL · ЗАГРУЗКА";
+document.querySelector("#hud").appendChild(raceInfo);
 const pauseButton=document.querySelector("#pause");
 const cameraButton=document.querySelector("#camera");
 const creditsButton=document.querySelector("#credits");
@@ -477,9 +482,19 @@ scene.onBeforeRenderObservable.add(()=>{
   frontWheels.forEach(w=>w.rotation.y=steer*0.34);
   if(steeringWheel)steeringWheel.rotation.z=steer*0.48;
   if(playerModel)playerModel.rotation.y=0;
+  let rivalGap=null;
   for(const t of traffic){
+    if(t.isRival){
+      rivalGap=t.root.position.z-car.position.z;
+      const rivalPace=Math.max(24,Math.min(46,speed*0.88+8));
+      t.speed=smooth(t.speed,rivalPace,dt*0.18);
+      if(rivalGap>0&&rivalGap<95){
+        const evasiveLane=roadOffset>0?-3.7:3.7;
+        if(t.targetOffset!==evasiveLane){t.targetOffset=evasiveLane;t.laneTimer=2.2;}
+      }
+    }
     t.root.position.z+=t.speed*dt;
-    if(t.root.position.z<car.position.z-35){
+    if(!t.isRival&&t.root.position.z<car.position.z-35){
       t.root.position.z=car.position.z+190+Math.random()*180;
       t.offset=Math.random()<0.5?-3.7:3.7;
       t.targetOffset=t.offset;t.laneTimer=7+Math.random()*10;
@@ -509,6 +524,10 @@ scene.onBeforeRenderObservable.add(()=>{
   updateStreaming();
   updateLighting(dt);
   speedEl.textContent=String(Math.round(speed*3.6)).padStart(3,"0");
+  if(rivalGap!==null){
+    const distance=Math.round(Math.abs(rivalGap));
+    raceInfo.textContent=rivalGap>=0?`СОПЕРНИК ВПЕРЕДИ · ${distance} М`:`СОПЕРНИК ПОЗАДИ · ${distance} М`;
+  }
   const rpm=850+speed*72+(throttle?700:0);
   const gear=Math.max(1,Math.min(6,Math.floor(speed/11)+1));
   const upcomingBranch=branchSegments.find(b=>b.startZ>car.position.z&&b.startZ-car.position.z<125);
