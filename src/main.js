@@ -4,6 +4,7 @@ import {
   TransformNode, Mesh, VertexData, VertexBuffer, Texture, HDRCubeTexture, ShadowGenerator
 } from "@babylonjs/core";
 import "@babylonjs/loaders";
+import { SkyMaterial } from "@babylonjs/materials/sky";
 import "./style.css";
 
 const smokeMode=new URLSearchParams(window.location.search).has("smoke");
@@ -21,15 +22,17 @@ scene.fogMode=Scene.FOGMODE_EXP2;
 scene.fogDensity=0.0015;
 // HDR environment supplies a real photographic urban horizon and reflections.
 const urbanHDR=new HDRCubeTexture(import.meta.env.BASE_URL+"assets/sky/urban_street_01_2k.hdr",scene,256,false,true,false,false);
-const cloudSky=new HDRCubeTexture(import.meta.env.BASE_URL+"assets/sky/kloppenheim_06_puresky_2k.hdr",scene,256,false,true,false,false);
 scene.environmentTexture=urbanHDR;
 scene.environmentIntensity=0.42;
-const skyDome=MeshBuilder.CreateBox("urban-skybox",{size:4800},scene);
+const skyDome=MeshBuilder.CreateSphere("day-sky-dome",{diameter:4800,segments:32},scene);
 skyDome.isPickable=false;skyDome.infiniteDistance=true;skyDome.applyFog=false;
-const skyMat=new StandardMaterial("urban-skybox-material",scene);
-skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.reflectionTexture=cloudSky;
-skyMat.reflectionTexture.coordinatesMode=Texture.SKYBOX_MODE;
-skyMat.diffuseColor=Color3.Black();skyMat.specularColor=Color3.Black();skyMat.emissiveColor=Color3.White();skyMat.reflectionTexture.level=0.18;skyDome.material=skyMat;
+const skyMat=new SkyMaterial("day-sky-material",scene);
+skyMat.backFaceCulling=false;
+skyMat.inclination=0.49;skyMat.azimuth=0.25;skyMat.luminance=1;
+skyMat.turbidity=8;skyMat.rayleigh=2;skyMat.mieCoefficient=0.005;skyMat.mieDirectionalG=0.8;
+skyMat.useSunPosition=true;skyMat.sunPosition=new Vector3(-0.45,0.65,0.28);
+skyMat.cloudsEnabled=true;skyMat.cloudsOpacity=0.82;skyMat.cloudsDensity=0.48;skyMat.cloudsSpeed=0.35;
+skyDome.material=skyMat;
 
 const hemi=new HemisphericLight("sky-fill",new Vector3(0,1,0),scene);
 hemi.intensity=0.78;
@@ -446,7 +449,7 @@ camera.setTarget(car.position.add(new Vector3(0,1.1,8)));
 scene.activeCamera=camera;
 
 const keys=new Set();
-if(smokeMode)Object.defineProperty(window,"__racerDebug",{value:{get speed(){return speed},get keys(){return Array.from(keys)},get frames(){return frameCount},get paused(){return paused},get skyReady(){return cloudSky.isReady()}}});
+if(smokeMode)Object.defineProperty(window,"__racerDebug",{value:{get speed(){return speed},get keys(){return Array.from(keys)},get frames(){return frameCount},get paused(){return paused}}});
 let speed=0,lateralSpeed=0,steer=0,cameraMode=0,elapsed=0,paused=false,routeBranch=null,cameraDistance=13,cameraHeight=4.4,frameCount=0;
 let audioContext=null,audioMaster=null,engineSamples=null,engineSampleGains=[],audioLoadPromise=null;
 let currentGear=1;
