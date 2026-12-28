@@ -1,4 +1,4 @@
-import{S as i}from"./index-Bedj725p.js";const e="selectionPixelShader",f=`#ifdef INSTANCES
+import{S as i}from"./index-Cu9qWir4.js";const e="selectionPixelShader",f=`#ifdef INSTANCES
 flat varying vSelectionId: f32;
 #else
 uniform selectionId: f32;
