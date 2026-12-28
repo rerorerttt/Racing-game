@@ -39,7 +39,7 @@ jobs:
           curl -L --fail --retry 3 "https://mint.gg/free-3d-models/download/modern-apartment-building.glb" -o public/assets/environment/apartment-building.glb
           curl -L --fail --retry 3 "https://mint.gg/free-3d-models/download/small-apartment-building.glb" -o public/assets/environment/small-apartment-building.glb
           mkdir -p public/assets/environment/trees
-          trees=(alder-tree ash-tree autumn-aspen-tree autumn-beech-tree autumn-red-maple-tree autumn-yellow-birch-tree catalpa-tree copper-beech-tree cork-oak-tree cottonwood-tree drooping-willow-tree elm-tree)
+          trees=(alder-tree ash-tree catalpa-tree cork-oak-tree cottonwood-tree drooping-willow-tree elm-tree hawthorn-tree hornbeam-tree horse-chestnut-tree large-green-oak-tree linden-tree)
           for i in "${!trees[@]}"; do
             curl -L --fail --retry 3 "https://mint.gg/free-3d-models/png/${trees[$i]}.png?v=2026-12-08" -o "public/assets/environment/trees/tree-sprite-$i.png"
           done
