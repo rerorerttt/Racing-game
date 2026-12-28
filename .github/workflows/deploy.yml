@@ -28,6 +28,8 @@ jobs:
       - name: Install dependencies
         run: |
           npm install
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
       - name: Download Poly Haven city panorama
         run: |
           mkdir -p public/assets/sky
