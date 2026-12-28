@@ -1,6 +1,6 @@
 import {
   Engine, Scene, SceneLoader, Vector3, Color3, Color4, HemisphericLight,
-  DirectionalLight, PointLight, SpotLight, MeshBuilder, StandardMaterial, DynamicTexture, FollowCamera, KeyboardEventTypes,
+  DirectionalLight, PointLight, SpotLight, MeshBuilder, StandardMaterial, DynamicTexture, UniversalCamera, KeyboardEventTypes,
   TransformNode, Mesh, VertexData, VertexBuffer, Texture, HDRCubeTexture, ShadowGenerator
 } from "@babylonjs/core";
 import "@babylonjs/loaders";
@@ -21,12 +21,13 @@ scene.fogDensity=0.0015;
 if(!smokeMode){
 // HDR environment supplies a real photographic urban horizon and reflections.
 const urbanHDR=new HDRCubeTexture(import.meta.env.BASE_URL+"assets/sky/urban_street_01_2k.hdr",scene,256,false,true,false,false);
+const cloudSky=new HDRCubeTexture(import.meta.env.BASE_URL+"assets/sky/cloud_layers_2k.hdr",scene,256,false,true,false,false);
 scene.environmentTexture=urbanHDR;
 scene.environmentIntensity=0.72;
 const skyDome=MeshBuilder.CreateBox("urban-skybox",{size:4800},scene);
 skyDome.isPickable=false;skyDome.infiniteDistance=true;
 const skyMat=new StandardMaterial("urban-skybox-material",scene);
-skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.reflectionTexture=urbanHDR;
+skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.reflectionTexture=cloudSky;
 skyMat.reflectionTexture.coordinatesMode=Texture.SKYBOX_MODE;
 skyMat.diffuseColor=Color3.Black();skyMat.specularColor=Color3.Black();skyDome.material=skyMat;
 }
@@ -99,7 +100,7 @@ for(let i=0;i<TERRAIN_COUNT;i++){
 
 // A deterministic, continuous road centerline. All streamed segments sample this same curve.
 const ROAD_W=15.5, SEGMENT=100, SEGMENT_COUNT=14, ROWS=40, COLS=8;
-const curveX=z=>Math.sin(z*0.00105)*34+Math.sin(z*0.0027+1.2)*9+Math.sin(z*0.00031)*55;
+const curveX=z=>Math.sin(z*0.00072)*105+Math.sin(z*0.0019+1.2)*34+Math.sin(z*0.00024)*90;
 const curveSlope=z=>(curveX(z+0.5)-curveX(z-0.5));
 const curveYaw=z=>Math.atan(curveSlope(z));
 const roadSegments=[];
@@ -387,17 +388,15 @@ async function loadPlayerCar(){
 }
 loadPlayerCar();
 
-const camera=new FollowCamera("follow-camera",new Vector3(0,5,-12),scene);
-camera.lockedTarget=car;camera.radius=13;camera.heightOffset=4.4;camera.rotationOffset=180;
-// Faster damped follow prevents the long spring-like camera lag at speed.
-camera.cameraAcceleration=0.12;camera.maxCameraSpeed=100;
-// Keep FollowCamera tracking active, but remove its keyboard input before attaching.
-// Arrow keys are reserved for driving; camera distance changes only through C / CAMERA.
-camera.attachControl(canvas,true);
-camera.inputs.removeByType("FollowCameraKeyboardMoveInput");
+// Deterministic chase camera: no spring camera, no keyboard camera inputs, no zoom drift.
+const camera=new UniversalCamera("follow-camera",new Vector3(0,5,-13),scene);
+camera.minZ=0.08;camera.fov=0.82;camera.inertia=0;
+cameraDistance=13;cameraHeight=4.4;
+camera.setTarget(car.position.add(new Vector3(0,1.1,8)));
+scene.activeCamera=camera;
 
 const keys=new Set();
-let speed=0,lateralSpeed=0,steer=0,cameraMode=0,elapsed=0,paused=false,routeBranch=null;
+let speed=0,lateralSpeed=0,steer=0,cameraMode=0,elapsed=0,paused=false,routeBranch=null,cameraDistance=13,cameraHeight=4.4;
 let audioContext=null,audioMaster=null,engineSamples=null,engineSampleGains=[],audioLoadPromise=null;
 let currentGear=1;
 function startAudio(){
@@ -451,7 +450,7 @@ function setPaused(value){paused=value;pauseButton.textContent=paused?"ПРОД�
 pauseButton.addEventListener("click",()=>setPaused(!paused));
 cameraButton.addEventListener("click",()=>{
   cameraMode=(cameraMode+1)%3;
-  camera.radius=[13,7,19][cameraMode];camera.heightOffset=[4.4,2.4,7][cameraMode];
+  cameraDistance=[13,7,19][cameraMode];cameraHeight=[4.4,2.4,7][cameraMode];
 });
 window.addEventListener("keydown",e=>{
   const k=e.key.toLowerCase();
@@ -521,18 +520,18 @@ scene.onBeforeRenderObservable.add(()=>{
   const left=keys.has("a")||keys.has("arrowleft");
   const right=keys.has("d")||keys.has("arrowright");
   const steerInput=(right?1:0)-(left?1:0);
-  steer=smooth(steer,steerInput,dt*6.5);
+  steer=smooth(steer,steerInput,dt*9.5);
   const oldSpeed=speed;
   const accel=throttle?29:0;
   const braking=brake?38:0;
   speed+= (accel-braking-(0.10*speed+0.0032*speed*speed))*dt;
   speed=Math.max(0,Math.min(92,speed));
   const longitudinalAccel=(speed-oldSpeed)/Math.max(dt,0.001);
-  const suspensionPitch=Math.max(-0.06,Math.min(0.09,-longitudinalAccel*0.0025));
+  const suspensionPitch=Math.max(-0.025,Math.min(0.035,-longitudinalAccel*0.0011));
   car.rotation.x=smooth(car.rotation.x,suspensionPitch,dt*5);
   const grip=Math.max(0.72,1-speed/180);
-  const desiredLateral=steer*speed*0.34*grip;
-  lateralSpeed=smooth(lateralSpeed,desiredLateral,dt*7.5);
+  const desiredLateral=steer*speed*0.48*grip;
+  lateralSpeed=smooth(lateralSpeed,desiredLateral,dt*10.5);
   const currentZ=car.position.z;
   let roadOffset=car.position.x-curveX(currentZ)-(routeBranch?branchOffsetAt(routeBranch,currentZ):0);
   roadOffset+=lateralSpeed*dt;
@@ -559,12 +558,12 @@ scene.onBeforeRenderObservable.add(()=>{
   if(routeBranch&&car.position.z>=routeBranch.startZ+BRANCH_LENGTH){routeBranch=null;roadOffset=0;}
   const nextCenterOffset=routeBranch?branchOffsetAt(routeBranch,car.position.z):0;
   car.position.x=curveX(car.position.z)+nextCenterOffset+roadOffset;
-  const slipYaw=Math.atan2(lateralSpeed,Math.max(8,speed))*0.22;
-  car.rotation.y=routeAngle+slipYaw+steer*0.055*Math.min(1,speed/35);
+  const slipYaw=Math.atan2(lateralSpeed,Math.max(8,speed))*0.72;
+  car.rotation.y=routeAngle+slipYaw;
   // Sports-car body roll is subtle; lateral load is not a motorcycle lean.
   const lateralG=(lateralSpeed-(car._previousLateralSpeed||0))/Math.max(dt,0.001);
   car._previousLateralSpeed=lateralSpeed;
-  const bodyRoll=Math.max(-0.018,Math.min(0.018,-lateralG*0.0012));
+  const bodyRoll=Math.max(-0.024,Math.min(0.024,-lateralG*0.0010));
   car.rotation.z=smooth(car.rotation.z,bodyRoll,dt*5);
   fallbackWheels.forEach(w=>w.rotation.x+=speed*dt*0.8);
   playerWheels.forEach(w=>w.rotation.x+=speed*dt/0.39);
@@ -610,7 +609,12 @@ scene.onBeforeRenderObservable.add(()=>{
       t.root.position.z+=Math.sign(t.root.position.z-car.position.z)*2.5*dt;
     }
   }
-  camera.lockedTarget=car;
+  const forward=new Vector3(Math.sin(car.rotation.y),0,Math.cos(car.rotation.y));
+  const desiredCamera=car.position.subtract(forward.scale(cameraDistance)).add(new Vector3(0,cameraHeight,0));
+  const lookTarget=car.position.add(forward.scale(8)).add(new Vector3(0,1.15,0));
+  const cameraBlend=1-Math.exp(-dt*7.5);
+  camera.position=Vector3.Lerp(camera.position,desiredCamera,cameraBlend);
+  camera.setTarget(Vector3.Lerp(camera.getTarget(),lookTarget,cameraBlend));
   updateStreaming();
   updateLighting(dt);
   speedEl.textContent=String(Math.round(speed*3.6)).padStart(3,"0");
