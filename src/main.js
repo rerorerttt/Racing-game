@@ -71,6 +71,7 @@ const facadeTextures=buildingMats.map((_,index)=>{
  for(let x=0;x<512;x+=64){ctx.fillStyle="rgba(210,205,190,.16)";ctx.fillRect(x,0,3,512);}tex.update(false);return tex;
 });
 const glassMats=["#17252c","#1e3038","#263940"].map((c,i)=>mat("building glass "+i, c,0.25));
+const facadeMaterials=facadeTextures.map((texture,index)=>{const material=new StandardMaterial("shared-building-facade-"+index,scene);material.diffuseTexture=texture;material.specularColor=new Color3(0.22,0.24,0.26);material.specularPower=38;return material;});
 const treeMat=mat("tree foliage","#344c35");const trunkMat=mat("tree trunk","#514333");
 const treeAtlas=new DynamicTexture("tree-billboard-atlas",{width:512,height:768},scene,false),treeCtx=treeAtlas.getContext();treeCtx.clearRect(0,0,512,768);
 treeCtx.fillStyle="#493b2c";treeCtx.fillRect(246,430,20,300);
@@ -218,7 +219,7 @@ function addBuilding(xSide,z,seed){
   const root=new TransformNode("building-block",scene);root.parent=world;
   const w=14+(seed%4)*3.5,d=18+(seed%3)*5,h=22+(seed*13%11)*6;
   const body=MeshBuilder.CreateBox("building",{width:w,height:h,depth:d},scene);
-  body.parent=root;body.position.y=h/2;const facade=new StandardMaterial("facade-material-"+seed,scene);facade.diffuseTexture=facadeTextures[seed%facadeTextures.length];facade.diffuseTexture.uScale=1;facade.diffuseTexture.vScale=Math.max(1,h/28);facade.specularColor=new Color3(0.22,0.24,0.26);facade.specularPower=38;body.material=facade;
+  body.parent=root;body.position.y=h/2;body.material=facadeMaterials[seed%facadeMaterials.length];
   if(!smokeMode)shadowGenerator.addShadowCaster(body);
   const roof=MeshBuilder.CreateBox("roof-cap",{width:w*0.75,height:0.6,depth:d*0.75},scene);
   roof.parent=root;roof.position.y=h+0.3;roof.material=concrete;
@@ -601,4 +602,8 @@ scene.onBeforeRenderObservable.add(()=>{
 
 engine.runRenderLoop(()=>scene.render());
 window.addEventListener("resize",()=>engine.resize());
-scene.executeWhenReady(()=>document.querySelector("#loading").classList.add("hidden"));
+// Avoid an endless overlay if a non-critical shader compilation stalls.
+let loadingDismissed=false;
+const dismissLoading=()=>{if(loadingDismissed)return;loadingDismissed=true;document.querySelector("#loading").classList.add("hidden");};
+scene.executeWhenReady(dismissLoading);
+window.setTimeout(dismissLoading,9000);
