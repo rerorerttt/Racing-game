@@ -26,7 +26,7 @@ const cloudSky=new HDRCubeTexture(import.meta.env.BASE_URL+"assets/sky/kloppenhe
 scene.environmentTexture=urbanHDR;
 scene.environmentIntensity=0.42;
 const skyDome=MeshBuilder.CreateBox("urban-skybox",{size:4800},scene);
-skyDome.isPickable=false;skyDome.infiniteDistance=true;
+skyDome.isPickable=false;skyDome.infiniteDistance=true;skyDome.applyFog=false;
 const skyMat=new StandardMaterial("urban-skybox-material",scene);
 skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.reflectionTexture=cloudSky;
 skyMat.reflectionTexture.coordinatesMode=Texture.SKYBOX_MODE;
