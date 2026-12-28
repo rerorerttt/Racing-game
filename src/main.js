@@ -328,24 +328,45 @@ loadPlayerCar();
 const camera=new FollowCamera("follow-camera",new Vector3(0,5,-12),scene);
 camera.lockedTarget=car;camera.radius=13;camera.heightOffset=4.4;camera.rotationOffset=180;
 camera.cameraAcceleration=0.045;camera.maxCameraSpeed=35;
-// Do not attach keyboard camera controls: arrow keys belong exclusively to the car.
-// FollowCamera tracks lockedTarget automatically; camera distance changes only via the C button.
+// Keep FollowCamera tracking active, but remove its keyboard input before attaching.
+// Arrow keys are reserved for driving; camera distance changes only through C / CAMERA.
+camera.attachControl(canvas,true);
+camera.inputs.removeByType("FollowCameraKeyboardMoveInput");
 
 const keys=new Set();
 let speed=0,lateralSpeed=0,steer=0,cameraMode=0,elapsed=0,paused=false,routeBranch=null;
-let audioContext=null,engineTone=null,engineGain=null,skidTone=null,skidGain=null;
+let audioContext=null,audioMaster=null,engineSamples=null,engineSampleGains=[],audioLoadPromise=null;
 let currentGear=1;
 function startAudio(){
-  if(audioContext)return;
+  if(!audioContext){
+    try{
+      audioContext=new (window.AudioContext||window.webkitAudioContext)();
+      audioMaster=audioContext.createGain();
+      audioMaster.gain.value=0.92;
+      audioMaster.connect(audioContext.destination);
+      audioLoadPromise=loadEngineSamples();
+    }catch(e){console.warn("Audio is unavailable in this browser.",e);}
+  }
+  if(audioContext?.state==="suspended")audioContext.resume();
+}
+async function loadEngineSamples(){
+  const files=["loop_0.wav","loop_1_0.wav","loop_2_0.wav","loop_3_0.wav","loop_4_0.wav","loop_5_0.wav"];
   try{
-    audioContext=new (window.AudioContext||window.webkitAudioContext)();
-    engineTone=audioContext.createOscillator();engineTone.type="sawtooth";
-    engineGain=audioContext.createGain();engineGain.gain.value=0.0001;
-    engineTone.connect(engineGain);engineGain.connect(audioContext.destination);engineTone.start();
-    skidTone=audioContext.createOscillator();skidTone.type="triangle";
-    skidGain=audioContext.createGain();skidGain.gain.value=0.0001;
-    skidTone.connect(skidGain);skidGain.connect(audioContext.destination);skidTone.start();
-  }catch(e){console.warn("Audio is unavailable in this browser.",e);}
+    const buffers=await Promise.all(files.map(async file=>{
+      const response=await fetch(import.meta.env.BASE_URL+"assets/audio/engine/"+file);
+      if(!response.ok)throw new Error("Engine sample "+file+" returned HTTP "+response.status);
+      return audioContext.decodeAudioData(await response.arrayBuffer());
+    }));
+    engineSamples=buffers.map((buffer,index)=>{
+      const source=audioContext.createBufferSource();
+      source.buffer=buffer;source.loop=true;source.playbackRate.value=0.96;
+      const gain=audioContext.createGain();gain.gain.value=index===0?0.5:0;
+      source.connect(gain);gain.connect(audioMaster);source.start();
+      engineSampleGains.push(gain);
+      return source;
+    });
+    console.info("Six CC0 sample-based engine RPM layers loaded.");
+  }catch(e){console.warn("Engine samples could not be loaded.",e);}
 }
 window.addEventListener("pointerdown",startAudio,{once:true});
 window.addEventListener("keydown",startAudio,{once:true});
@@ -534,12 +555,22 @@ scene.onBeforeRenderObservable.add(()=>{
   if(gear!==currentGear)currentGear=gear;
   document.querySelector("#gear").textContent=String(currentGear);
   document.querySelector("#rpm-fill").style.width=Math.min(100,(rpm/7200)*100)+"%";
-  if(audioContext&&engineTone){
+  if(audioContext){
     if(audioContext.state==="suspended")audioContext.resume();
-    engineTone.frequency.setTargetAtTime(42+speed*2.15+(throttle?24:0),audioContext.currentTime,0.08);
-    engineGain.gain.setTargetAtTime(0.012+Math.min(0.025,speed/2600)+(throttle?0.008:0),audioContext.currentTime,0.12);
-    skidTone.frequency.setTargetAtTime(180+Math.abs(lateralSpeed)*42,audioContext.currentTime,0.08);
-    skidGain.gain.setTargetAtTime(Math.abs(steer)*Math.max(0,speed-24)*0.00022,audioContext.currentTime,0.1);
+    if(engineSamples?.length===6){
+      const speedLoad=Math.min(1,speed/67),throttleLoad=throttle?1:0;
+      const rpmProxy=Math.min(1,0.025+speedLoad*0.81+throttleLoad*0.165);
+      const layerPosition=rpmProxy*(engineSamples.length-1);
+      const lower=Math.floor(layerPosition),upper=Math.min(engineSamples.length-1,lower+1);
+      const blend=layerPosition-lower,now=audioContext.currentTime;
+      const totalGain=0.48+throttleLoad*0.30+speedLoad*0.10;
+      for(let i=0;i<engineSampleGains.length;i++){
+        const layerGain=i===lower?(1-blend)*totalGain:i===upper?blend*totalGain:0;
+        engineSampleGains[i].gain.setTargetAtTime(layerGain,now,0.075);
+      }
+      const playbackRate=0.96+throttleLoad*0.075+speedLoad*0.035;
+      engineSamples.forEach(source=>source.playbackRate.setTargetAtTime(playbackRate,now,0.09));
+    }
   }
 });
 

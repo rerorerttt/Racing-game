@@ -24,3 +24,15 @@ Each downloaded GLB was validated as GLB 2.0 and contains four separately named 
 - Source: https://polyhaven.com/a/grass_ground
 - Files: `public/assets/textures/grass_ground_*_2k.jpg` (diffuse, OpenGL normal and roughness).
 - License: CC0 1.0 Universal.
+
+
+## Engine audio
+
+Six sample-based engine RPM loops by **domasx2**, sourced from [OpenGameArt — racing car engine sound loops](https://opengameart.org/content/racing-car-engine-sound-loops). The author confirms the edited loops were remade from a public-domain source recording; the asset page distributes them under **CC0 1.0**. The six files are pitch variants of the same engine recording and are crossfaded by engine load to create continuous RPM response.
+
+- `assets/audio/engine/loop_0.wav`
+- `assets/audio/engine/loop_1_0.wav`
+- `assets/audio/engine/loop_2_0.wav`
+- `assets/audio/engine/loop_3_0.wav`
+- `assets/audio/engine/loop_4_0.wav`
+- `assets/audio/engine/loop_5_0.wav`
