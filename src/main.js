@@ -44,6 +44,7 @@ asphalt.diffuseTexture=new Texture(textureBase+"asphalt_02_diff_2k.jpg",scene,fa
 asphalt.bumpTexture=new Texture(textureBase+"asphalt_02_nor_gl_2k.jpg",scene,false,false,Texture.TRILINEAR_SAMPLINGMODE);
 asphalt.diffuseTexture.uScale=2;asphalt.diffuseTexture.vScale=28;
 asphalt.bumpTexture.uScale=2;asphalt.bumpTexture.vScale=28;
+asphalt.diffuseColor=Color3.White();asphalt.backFaceCulling=false;asphalt.twoSidedLighting=true;
 asphalt.specularColor=new Color3(0.055,0.055,0.055);asphalt.specularPower=10;
 const shoulder=mat("road shoulder","#777a76");
 const lane=mat("road markings","#e7e2d5",0.65);
