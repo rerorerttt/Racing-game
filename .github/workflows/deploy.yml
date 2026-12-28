@@ -43,22 +43,22 @@ jobs:
           import pathlib,zipfile
           archive=zipfile.ZipFile("/tmp/tree-impostors.zip")
           names=[n for n in archive.namelist() if n.lower().endswith(".glb")]
-          cards=[n for n in names if not n.startswith("farsprig-impostors-godot/") and "cross-card" in pathlib.PurePosixPath(n).name.lower()]
+          cards=[n for n in names if not n.startswith("farsprig-impostors-godot/") and any(species in pathlib.PurePosixPath(n).name.lower() for species in ("amber-maple-cross-card","azure-fir-cross-card"))]
           print("Tree GLBs in CC0 archive:",names)
           print("Selected alpha card models:",cards)
-          if len(cards)<4: raise SystemExit("Expected four CC0 crossed alpha-tree cards in the archive")
+          if len(cards)<2: raise SystemExit("Expected two CC0 green crossed alpha-tree cards in the archive")
           out=pathlib.Path("public/assets/environment/trees")
-          for i,name in enumerate(cards[:4]):
+          for i,name in enumerate(cards[:2]):
               data=archive.read(name)
               if data[:4]!=b"glTF": raise SystemExit("Invalid GLB: "+name)
               (out/("tree-card-"+str(i)+".glb")).write_bytes(data)
-          print("Staged four crossed alpha-cutout tree cards")
+          print("Staged two green crossed alpha-cutout tree cards")
           PY
           test -s public/assets/environment/city-building.glb
           test -s public/assets/environment/apartment-building.glb
           test -s public/assets/environment/small-apartment-building.glb
           test -s public/assets/sky/cloud_layers_2k.hdr
-          for i in {0..3}; do test -s "public/assets/environment/trees/tree-card-$i.glb"; done
+          for i in {0..1}; do test -s "public/assets/environment/trees/tree-card-$i.glb"; done
       - name: Stage runtime vehicle model
         run: |
           mkdir -p public/assets/cars
@@ -83,7 +83,7 @@ jobs:
           curl --fail --silent --head http://127.0.0.1:4173/assets/sky/urban_street_01_2k.hdr >/dev/null
           for asset in city-building apartment-building small-apartment-building; do curl --fail --silent --head "http://127.0.0.1:4173/assets/environment/$asset.glb" >/dev/null; done
           curl --fail --silent --head http://127.0.0.1:4173/assets/sky/cloud_layers_2k.hdr >/dev/null
-          for i in {0..3}; do curl --fail --silent --head "http://127.0.0.1:4173/assets/environment/trees/tree-card-$i.glb" >/dev/null; done
+          for i in {0..1}; do curl --fail --silent --head "http://127.0.0.1:4173/assets/environment/trees/tree-card-$i.glb" >/dev/null; done
           curl --fail --silent http://127.0.0.1:4173/assets/cars/v12-grand-tourer.glb -o /dev/null
           curl --fail --silent http://127.0.0.1:4173/assets/cars/flagship-luxury-saloon.glb -o /dev/null
           curl --fail --silent http://127.0.0.1:4173/assets/cars/electric-luxury-fastback.glb -o /dev/null
