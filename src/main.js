@@ -271,7 +271,24 @@ for(let z=30;z<SEGMENT*SEGMENT_COUNT;z+=40){
 
 }
 
-// Replace blockout props with genuine textured CC0 GLB assets as soon as they are loaded.
+// Replace nearby blockout props with genuine textured CC0 GLB assets.
+// Keep only a rolling near-field pool instantiated to protect frame time and memory.
+let buildingTemplates=[],treeTemplates=[];
+function applyEnvironmentAsset(prop){
+  if(prop.assetApplied||Math.abs(prop.root.position.z-car.position.z)>620)return;
+  const pool=prop.kind==="building"?buildingTemplates:treeTemplates;
+  if(!pool.length)return;
+  const template=pool[Math.abs(prop.seed||0)%pool.length];
+  const targetHeight=prop.kind==="building"?34+(prop.seed%3)*7:12+(prop.seed%4)*1.8;
+  const scale=targetHeight/template.height;
+  prop.placeholderMeshes=prop.root.getChildMeshes().filter(mesh=>!mesh.parent||mesh.parent===prop.root);
+  for(const mesh of prop.root.getChildMeshes())mesh.isVisible=false;
+  const copy=template.group.clone("world-"+template.file+"-"+prop.seed,prop.root,false);
+  if(!copy){for(const mesh of prop.placeholderMeshes)mesh.isVisible=true;return;}
+  copy.setEnabled(true);copy.scaling.setAll(scale);copy.position.y=-template.minY*scale;
+  for(const mesh of copy.getChildMeshes()){mesh.isPickable=false;mesh.receiveShadows=true;}
+  prop.assetClone=copy;prop.assetApplied=true;
+}
 async function loadEnvironmentTemplates(){
   const files=["city-building.glb","apartment-building.glb","small-apartment-building.glb","oak-tree.glb","ash-tree.glb"];
   const templates=await Promise.all(files.map(async file=>{
@@ -284,23 +301,11 @@ async function loadEnvironmentTemplates(){
     group.setEnabled(false);
     return {file,group,height,minY:bounds.min.y};
   }));
-  const buildingTemplates=templates.slice(0,3),treeTemplates=templates.slice(3);
-  for(const prop of props){
-    if(prop.kind!=="building"&&prop.kind!=="tree")continue;
-    const pool=prop.kind==="building"?buildingTemplates:treeTemplates;
-    const template=pool[Math.abs(prop.seed||0)%pool.length];
-    const targetHeight=prop.kind==="building"?34+(prop.seed%3)*7:12+(prop.seed%4)*1.8;
-    const scale=targetHeight/template.height;
-    for(const mesh of prop.root.getChildMeshes())mesh.isVisible=false;
-    const copy=template.group.clone("world-"+template.file+"-"+prop.seed,prop.root,false);
-    if(!copy)continue;
-    copy.setEnabled(true);copy.scaling.setAll(scale);copy.position.y=-template.minY*scale;
-    for(const mesh of copy.getChildMeshes()){mesh.isPickable=false;mesh.receiveShadows=true;}
-  }
+  buildingTemplates=templates.slice(0,3);treeTemplates=templates.slice(3);
+  for(const prop of props)if(prop.kind==="building"||prop.kind==="tree")applyEnvironmentAsset(prop);
   console.info("Real city and tree GLB assets loaded:",templates.length);
 }
 loadEnvironmentTemplates().catch(error=>console.warn("Environment asset fallback:",error));
-
 
 // Player controller root: physics uses lateral offset from the curved road centerline.
 const car=new TransformNode("player-car",scene);
@@ -486,8 +491,9 @@ function updateStreaming(){
       p.root.rotation.y=curveYaw(nextZ);
       const district=districtAt(nextZ);
       p.root.setEnabled(p.kind==="building"?isUrbanDistrict(nextZ):p.kind==="lamp"?(district<2600||district>=7800):isGreenDistrict(nextZ));
-      if(p.light)p.light.intensity=0;
+      if(p.assetClone){p.assetClone.dispose(false,true);p.assetClone=null;p.assetApplied=false;for(const mesh of p.placeholderMeshes||[])mesh.isVisible=true;}
     }
+    if(p.kind==="building"||p.kind==="tree")applyEnvironmentAsset(p);
   }
 }
 function updateLighting(dt){
