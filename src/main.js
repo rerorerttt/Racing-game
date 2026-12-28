@@ -1,6 +1,6 @@
 import {
   Engine, Scene, SceneLoader, Vector3, Color3, Color4, HemisphericLight,
-  DirectionalLight, MeshBuilder, StandardMaterial, FollowCamera, KeyboardEventTypes,
+  DirectionalLight, PointLight, MeshBuilder, StandardMaterial, FollowCamera, KeyboardEventTypes,
   TransformNode, Mesh, VertexData, VertexBuffer, Texture, ShadowGenerator
 } from "@babylonjs/core";
 import "@babylonjs/loaders";
@@ -196,7 +196,7 @@ const world=new TransformNode("world-props",scene);
 const props=[];
 function addBuilding(xSide,z,seed){
   const root=new TransformNode("building-block",scene);root.parent=world;
-  const w=10+(seed%4)*2.5,d=13+(seed%3)*3,h=16+(seed*13%9)*5;
+  const w=14+(seed%4)*3.5,d=18+(seed%3)*5,h=22+(seed*13%11)*6;
   const body=MeshBuilder.CreateBox("building",{width:w,height:h,depth:d},scene);
   body.parent=root;body.position.y=h/2;body.material=buildingMats[seed%buildingMats.length];
   if(!smokeMode)shadowGenerator.addShadowCaster(body);
@@ -207,7 +207,7 @@ function addBuilding(xSide,z,seed){
     const strip=MeshBuilder.CreateBox("window-band",{width:w*0.78,height:0.65,depth:0.04},scene);
     strip.parent=root;strip.position.set(0,4+row*6,d/2+0.025);strip.material=glassMats[(seed+row)%glassMats.length];
   }
-  root.position.set(curveX(z)+xSide*(ROAD_W/2+13+(seed%3)*7),0,z);
+  root.position.set(curveX(z)+xSide*(ROAD_W/2+32+(seed%4)*8),0,z);
   root.rotation.y=curveYaw(z);
   props.push({root,side:xSide,seed,kind:"building"});
 }
@@ -233,8 +233,10 @@ function addStreetLamp(side,z){
   if(!smokeMode)shadowGenerator.addShadowCaster(arm);
   const bulb=MeshBuilder.CreateSphere("lamp-bulb",{diameter:0.35,segments:8},scene);
   bulb.parent=root;bulb.position.set(-side*2.15,6.7,0);bulb.material=lampGlow;
+  const light=new PointLight("street-light",new Vector3(-side*2.15,6.45,0),scene);
+  light.parent=root;light.diffuse=new Color3(1,0.78,0.48);light.intensity=0;light.range=24;
   root.position.set(curveX(z)+side*(ROAD_W/2+5),0,z);root.rotation.y=curveYaw(z);
-  props.push({root,side,kind:"lamp"});
+  props.push({root,side,kind:"lamp",light});
 }
 const DISTRICT_LENGTH=9000;
 function districtAt(z){return ((z%DISTRICT_LENGTH)+DISTRICT_LENGTH)%DISTRICT_LENGTH;}
@@ -327,7 +329,8 @@ loadPlayerCar();
 
 const camera=new FollowCamera("follow-camera",new Vector3(0,5,-12),scene);
 camera.lockedTarget=car;camera.radius=13;camera.heightOffset=4.4;camera.rotationOffset=180;
-camera.cameraAcceleration=0.045;camera.maxCameraSpeed=35;
+// Faster damped follow prevents the long spring-like camera lag at speed.
+camera.cameraAcceleration=0.12;camera.maxCameraSpeed=100;
 // Keep FollowCamera tracking active, but remove its keyboard input before attaching.
 // Arrow keys are reserved for driving; camera distance changes only through C / CAMERA.
 camera.attachControl(canvas,true);
@@ -430,6 +433,7 @@ function updateStreaming(){
       p.root.rotation.y=curveYaw(nextZ);
       const district=districtAt(nextZ);
       p.root.setEnabled(p.kind==="building"?isUrbanDistrict(nextZ):p.kind==="lamp"?(district<2600||district>=7800):isGreenDistrict(nextZ));
+      if(p.light)p.light.intensity=0;
     }
   }
 }
@@ -439,8 +443,9 @@ function updateLighting(dt){
   const sunHeight=Math.sin(phase*Math.PI*2-Math.PI/2);
   const daylight=Math.max(0,Math.min(1,(sunHeight+0.12)/0.55));
   sun.direction=new Vector3(-0.45,-Math.max(0.08,sunHeight),0.28);
-  sun.intensity=0.12+daylight*1.35;
-  hemi.intensity=0.22+daylight*0.58;
+  sun.intensity=0.08+daylight*1.35;
+  hemi.intensity=0.12+daylight*0.58;
+  for(const p of props)if(p.light){const night=1-daylight;p.light.intensity=night*2.8;p.light.range=night>0.15?28:0;}
   const sky=Color3.Lerp(new Color3(0.018,0.026,0.052),new Color3(0.48,0.65,0.78),daylight);
   scene.fogColor=sky;
   scene.clearColor=new Color4(sky.r,sky.g,sky.b,1);
@@ -456,16 +461,16 @@ scene.onBeforeRenderObservable.add(()=>{
   const steerInput=(right?1:0)-(left?1:0);
   steer=smooth(steer,steerInput,dt*6.5);
   const oldSpeed=speed;
-  const accel=throttle?17:0;
-  const braking=brake?27:0;
-  speed+= (accel-braking-(0.22*speed+0.012*speed*speed))*dt;
-  speed=Math.max(0,Math.min(67,speed));
+  const accel=throttle?29:0;
+  const braking=brake?38:0;
+  speed+= (accel-braking-(0.10*speed+0.0032*speed*speed))*dt;
+  speed=Math.max(0,Math.min(92,speed));
   const longitudinalAccel=(speed-oldSpeed)/Math.max(dt,0.001);
   const suspensionPitch=Math.max(-0.06,Math.min(0.09,-longitudinalAccel*0.0025));
   car.rotation.x=smooth(car.rotation.x,suspensionPitch,dt*5);
-  const grip=Math.max(0.35,1-speed/100);
-  const desiredLateral=steer*speed*0.13;
-  lateralSpeed=smooth(lateralSpeed,desiredLateral,dt*(2.2+grip*4));
+  const grip=Math.max(0.72,1-speed/180);
+  const desiredLateral=steer*speed*0.34*grip;
+  lateralSpeed=smooth(lateralSpeed,desiredLateral,dt*7.5);
   const currentZ=car.position.z;
   let roadOffset=car.position.x-curveX(currentZ)-(routeBranch?branchOffsetAt(routeBranch,currentZ):0);
   roadOffset+=lateralSpeed*dt;
@@ -492,9 +497,13 @@ scene.onBeforeRenderObservable.add(()=>{
   if(routeBranch&&car.position.z>=routeBranch.startZ+BRANCH_LENGTH){routeBranch=null;roadOffset=0;}
   const nextCenterOffset=routeBranch?branchOffsetAt(routeBranch,car.position.z):0;
   car.position.x=curveX(car.position.z)+nextCenterOffset+roadOffset;
-  const slipYaw=Math.atan2(lateralSpeed,Math.max(5,speed))*0.55;
-  car.rotation.y=routeAngle+slipYaw;
-  car.rotation.z=smooth(car.rotation.z,-steer*0.045*Math.min(1,speed/20),dt*4);
+  const slipYaw=Math.atan2(lateralSpeed,Math.max(8,speed))*0.22;
+  car.rotation.y=routeAngle+slipYaw+steer*0.055*Math.min(1,speed/35);
+  // Sports-car body roll is subtle; lateral load is not a motorcycle lean.
+  const lateralG=(lateralSpeed-(car._previousLateralSpeed||0))/Math.max(dt,0.001);
+  car._previousLateralSpeed=lateralSpeed;
+  const bodyRoll=Math.max(-0.018,Math.min(0.018,-lateralG*0.0012));
+  car.rotation.z=smooth(car.rotation.z,bodyRoll,dt*5);
   fallbackWheels.forEach(w=>w.rotation.x+=speed*dt*0.8);
   playerWheels.forEach(w=>w.rotation.x+=speed*dt/0.39);
   frontWheels.forEach(w=>w.rotation.y=steer*0.34);
@@ -504,7 +513,7 @@ scene.onBeforeRenderObservable.add(()=>{
   for(const t of traffic){
     if(t.isRival){
       rivalGap=t.root.position.z-car.position.z;
-      const rivalPace=Math.max(24,Math.min(46,speed*0.88+8));
+      const rivalPace=Math.max(32,Math.min(72,speed*0.94+10));
       t.speed=smooth(t.speed,rivalPace,dt*0.18);
       if(rivalGap>0&&rivalGap<95){
         const evasiveLane=roadOffset>0?-3.7:3.7;
@@ -534,8 +543,9 @@ scene.onBeforeRenderObservable.add(()=>{
     const dz=t.root.position.z-car.position.z;
     const dx=t.root.position.x-car.position.x;
     if(Math.abs(dz)<4.4&&Math.abs(dx)<2.05){
-      speed=Math.max(0,speed-24*dt);
-      lateralSpeed+=Math.sign(car.position.x-t.root.position.x)*5*dt;
+      speed=Math.max(0,speed-42*dt);
+      lateralSpeed+=Math.sign(car.position.x-t.root.position.x)*11*dt;
+      t.root.position.z+=Math.sign(t.root.position.z-car.position.z)*2.5*dt;
     }
   }
   camera.lockedTarget=car;
@@ -546,8 +556,8 @@ scene.onBeforeRenderObservable.add(()=>{
     const distance=Math.round(Math.abs(rivalGap));
     raceInfo.textContent=rivalGap>=0?`СОПЕРНИК ВПЕРЕДИ · ${distance} М`:`СОПЕРНИК ПОЗАДИ · ${distance} М`;
   }
-  const rpm=850+speed*72+(throttle?700:0);
-  const gear=Math.max(1,Math.min(6,Math.floor(speed/11)+1));
+  const rpm=850+speed*58+(throttle?1100:0);
+  const gear=Math.max(1,Math.min(7,Math.floor(speed/13)+1));
   const upcomingBranch=branchSegments.find(b=>b.startZ>car.position.z&&b.startZ-car.position.z<125);
   const routeHint=document.querySelector("#route-hint");
   routeHint.textContent=routeBranch?(routeBranch.side>0?"БОКОВОЙ МАРШРУТ":"БОКОВОЙ МАРШРУТ"):upcomingBranch?(upcomingBranch.side>0?"РАЗВИЛКА СПРАВА · D":"РАЗВИЛКА СЛЕВА · A"):"";
@@ -558,7 +568,7 @@ scene.onBeforeRenderObservable.add(()=>{
   if(audioContext){
     if(audioContext.state==="suspended")audioContext.resume();
     if(engineSamples?.length===6){
-      const speedLoad=Math.min(1,speed/67),throttleLoad=throttle?1:0;
+      const speedLoad=Math.min(1,speed/92),throttleLoad=throttle?1:0;
       const rpmProxy=Math.min(1,0.025+speedLoad*0.81+throttleLoad*0.165);
       const layerPosition=rpmProxy*(engineSamples.length-1);
       const lower=Math.floor(layerPosition),upper=Math.min(engineSamples.length-1,lower+1);
