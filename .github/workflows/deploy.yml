@@ -134,10 +134,11 @@ jobs:
               for(let i=0;i<35&&(trafficLoaded.length<3||!environmentLoaded);i++)await page.waitForTimeout(1000);
               console.log("Traffic loading wait complete.");
               await page.locator("#renderCanvas").click({timeout:5000});
+              await page.locator("#renderCanvas").evaluate(e=>e.focus());
               console.log("Canvas focused.");
-              await page.keyboard.down("ArrowUp");
+              await page.keyboard.down("w");
               await page.waitForTimeout(1800);
-              await page.keyboard.up("ArrowUp");
+              await page.keyboard.up("w");
               await page.waitForTimeout(500);
               const speed=Number(await page.locator("#speed").innerText());
               const loadingHidden=await page.locator("#loading").evaluate(e=>e.classList.contains("hidden"));
@@ -147,14 +148,15 @@ jobs:
               console.log("Model responses:",JSON.stringify(models));
               console.log("Traffic model logs:",JSON.stringify(trafficLoaded));
               console.log("Speed after throttle:",speed,"km/h; loading hidden:",loadingHidden);
+              console.log("Browser errors:",JSON.stringify(errors));
               if(expected.some(name=>models[name]!==200))throw new Error("One or more vehicle GLBs did not load successfully.");
               if(trafficLoaded.length<3)throw new Error("Not all distinct traffic vehicles finished loading.");
               if(!environmentLoaded)throw new Error("Real building and alpha-tree environment assets did not finish loading.");
               if(!loadingHidden)throw new Error("Scene did not finish loading.");
+              if(errors.length)throw new Error("Browser errors: "+errors.join(" | "));
               if(speed<=0)throw new Error("The vehicle did not respond to keyboard throttle.");
               const expectedAudio=["loop_0.wav","loop_1_0.wav","loop_2_0.wav","loop_3_0.wav","loop_4_0.wav","loop_5_0.wav"];
               if(expectedAudio.some(name=>audioFiles[name]!==200))throw new Error("One or more engine samples did not load successfully: "+JSON.stringify(audioFiles));
-              if(errors.length)throw new Error("Browser errors: "+errors.join(" | "));
             }finally{await browser.close();}
           })().catch(e=>{console.error(e);process.exit(1);});
           JS
