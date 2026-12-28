@@ -41,18 +41,18 @@ jobs:
           PREVIEW_PID=$!
           trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
           for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:4173/Racing-game/ >/dev/null; then break; fi
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then break; fi
             sleep 1
           done
-          curl --fail --silent http://127.0.0.1:4173/Racing-game/ >/dev/null
-          curl --fail --silent http://127.0.0.1:4173/Racing-game/assets/cars/mid-engine-supercar.glb -o /dev/null
-          curl --fail --silent http://127.0.0.1:4173/Racing-game/assets/cars/v12-grand-tourer.glb -o /dev/null
-          curl --fail --silent http://127.0.0.1:4173/Racing-game/assets/cars/flagship-luxury-saloon.glb -o /dev/null
-          curl --fail --silent http://127.0.0.1:4173/Racing-game/assets/cars/electric-luxury-fastback.glb -o /dev/null
-          curl --fail --silent --head http://127.0.0.1:4173/Racing-game/assets/textures/asphalt_02_diff_2k.jpg >/dev/null
-          curl --fail --silent --head http://127.0.0.1:4173/Racing-game/assets/textures/asphalt_02_nor_gl_2k.jpg >/dev/null
-          curl --fail --silent --head http://127.0.0.1:4173/Racing-game/assets/textures/grass_ground_diff_2k.jpg >/dev/null
-          curl --fail --silent --head http://127.0.0.1:4173/Racing-game/assets/textures/grass_ground_nor_gl_2k.jpg >/dev/null
+          curl --fail --silent http://127.0.0.1:4173/ >/dev/null
+          curl --fail --silent http://127.0.0.1:4173/assets/cars/mid-engine-supercar.glb -o /dev/null
+          curl --fail --silent http://127.0.0.1:4173/assets/cars/v12-grand-tourer.glb -o /dev/null
+          curl --fail --silent http://127.0.0.1:4173/assets/cars/flagship-luxury-saloon.glb -o /dev/null
+          curl --fail --silent http://127.0.0.1:4173/assets/cars/electric-luxury-fastback.glb -o /dev/null
+          curl --fail --silent --head http://127.0.0.1:4173/assets/textures/asphalt_02_diff_2k.jpg >/dev/null
+          curl --fail --silent --head http://127.0.0.1:4173/assets/textures/asphalt_02_nor_gl_2k.jpg >/dev/null
+          curl --fail --silent --head http://127.0.0.1:4173/assets/textures/grass_ground_diff_2k.jpg >/dev/null
+          curl --fail --silent --head http://127.0.0.1:4173/assets/textures/grass_ground_nor_gl_2k.jpg >/dev/null
           echo "Built game, vehicle GLB and road textures are served correctly."
       - name: Browser runtime smoke test
         shell: bash
@@ -64,7 +64,7 @@ jobs:
           PREVIEW_PID=$!
           trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
           for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:4173/Racing-game/ >/dev/null; then break; fi
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then break; fi
             sleep 1
           done
           cat > /tmp/browser-smoke.cjs <<'JS'
@@ -85,7 +85,7 @@ jobs:
                 const url=r.url();
                 if(url.endsWith(".glb"))models[url.split("/").pop()]=r.status();
               });
-              await page.goto("http://127.0.0.1:4173/Racing-game/?smoke=1",{waitUntil:"domcontentloaded",timeout:30000});
+              await page.goto("http://127.0.0.1:4173/?smoke=1",{waitUntil:"domcontentloaded",timeout:30000});
               console.log("Game page opened.");
               await page.waitForSelector("#renderCanvas",{timeout:30000});
               for(let i=0;i<20&&trafficLoaded.length<3;i++)await page.waitForTimeout(1000);
