@@ -305,7 +305,7 @@ async function loadEnvironmentTemplates(){
   for(const prop of props)if(prop.kind==="building"||prop.kind==="tree")applyEnvironmentAsset(prop);
   console.info("Real city and tree GLB assets loaded:",templates.length);
 }
-loadEnvironmentTemplates().catch(error=>console.warn("Environment asset fallback:",error));
+if(!smokeMode)loadEnvironmentTemplates().catch(error=>console.warn("Environment asset fallback:",error));
 
 // Player controller root: physics uses lateral offset from the curved road centerline.
 const car=new TransformNode("player-car",scene);
