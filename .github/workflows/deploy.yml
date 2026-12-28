@@ -32,6 +32,17 @@ jobs:
           mkdir -p public/assets/sky
           curl -L --fail --retry 3 "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/urban_street_01_2k.hdr" -o public/assets/sky/urban_street_01_2k.hdr
           test -s public/assets/sky/urban_street_01_2k.hdr
+          mkdir -p public/assets/environment
+          curl -L --fail --retry 3 "https://mint.gg/free-3d-models/download/realistic-city-building.glb" -o public/assets/environment/city-building.glb
+          curl -L --fail --retry 3 "https://mint.gg/free-3d-models/download/modern-apartment-building.glb" -o public/assets/environment/apartment-building.glb
+          curl -L --fail --retry 3 "https://mint.gg/free-3d-models/download/small-apartment-building.glb" -o public/assets/environment/small-apartment-building.glb
+          curl -L --fail --retry 3 "https://mint.gg/free-3d-models/download/oak-tree.glb" -o public/assets/environment/oak-tree.glb
+          curl -L --fail --retry 3 "https://mint.gg/free-3d-models/download/ash-tree.glb" -o public/assets/environment/ash-tree.glb
+          test -s public/assets/environment/city-building.glb
+          test -s public/assets/environment/apartment-building.glb
+          test -s public/assets/environment/small-apartment-building.glb
+          test -s public/assets/environment/oak-tree.glb
+          test -s public/assets/environment/ash-tree.glb
       - name: Stage runtime vehicle model
         run: |
           mkdir -p public/assets/cars
@@ -54,6 +65,7 @@ jobs:
           curl --fail --silent http://127.0.0.1:4173/ >/dev/null
           curl --fail --silent http://127.0.0.1:4173/assets/cars/mid-engine-supercar.glb -o /dev/null
           curl --fail --silent --head http://127.0.0.1:4173/assets/sky/urban_street_01_2k.hdr >/dev/null
+          for asset in city-building apartment-building small-apartment-building oak-tree ash-tree; do curl --fail --silent --head "http://127.0.0.1:4173/assets/environment/$asset.glb" >/dev/null; done
           curl --fail --silent http://127.0.0.1:4173/assets/cars/v12-grand-tourer.glb -o /dev/null
           curl --fail --silent http://127.0.0.1:4173/assets/cars/flagship-luxury-saloon.glb -o /dev/null
           curl --fail --silent http://127.0.0.1:4173/assets/cars/electric-luxury-fastback.glb -o /dev/null
