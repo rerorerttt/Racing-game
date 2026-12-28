@@ -162,10 +162,10 @@ function updateRoadSegment(s,startZ){
 for(let i=0;i<SEGMENT_COUNT;i++)roadSegments.push(makeRoadSegment(i,i*SEGMENT));
 
 // Optional side roads: each fork peels away from the main road and merges back.
-const BRANCH_LENGTH=250,BRANCH_INTERVAL=1150,BRANCH_WIDTH=6.4,BRANCH_ROWS=44;
+const BRANCH_LENGTH=330,BRANCH_INTERVAL=1450,BRANCH_WIDTH=8.6,BRANCH_ROWS=56;
 function branchOffsetAt(branch,z){
   const t=Math.max(0,Math.min(1,(z-branch.startZ)/BRANCH_LENGTH));
-  return branch.side*14*Math.sin(Math.PI*t);
+  return branch.side*24*Math.sin(Math.PI*t);
 }
 function updateBranchMesh(branch,startZ,side){
   branch.startZ=startZ;branch.side=side;
@@ -173,8 +173,8 @@ function updateBranchMesh(branch,startZ,side){
   let k=0;
   for(let r=0;r<=BRANCH_ROWS;r++){
     const t=r/BRANCH_ROWS,z=startZ+BRANCH_LENGTH*t;
-    const offset=side*14*Math.sin(Math.PI*t);
-    const slope=curveSlope(z)+side*14*Math.PI/BRANCH_LENGTH*Math.cos(Math.PI*t);
+    const offset=side*24*Math.sin(Math.PI*t);
+    const slope=curveSlope(z)+side*24*Math.PI/BRANCH_LENGTH*Math.cos(Math.PI*t);
     const yaw=Math.atan(slope),rightX=Math.cos(yaw),rightZ=-Math.sin(yaw);
     for(const across of [-BRANCH_WIDTH/2,BRANCH_WIDTH/2]){
       positions[k++]=curveX(z)+offset+rightX*across;
@@ -187,6 +187,23 @@ function updateBranchMesh(branch,startZ,side){
   branch.mesh.updateVerticesData(VertexBuffer.PositionKind,positions);
   branch.mesh.updateVerticesData(VertexBuffer.NormalKind,normals);
   branch.mesh.refreshBoundingInfo();
+  const edgePoints=[[],[]];
+  for(let r=0;r<=BRANCH_ROWS;r++){
+    const t=r/BRANCH_ROWS,z=startZ+BRANCH_LENGTH*t;
+    const offset=side*24*Math.sin(Math.PI*t);
+    const slope=curveSlope(z)+side*24*Math.PI/BRANCH_LENGTH*Math.cos(Math.PI*t);
+    const yaw=Math.atan(slope),rx=Math.cos(yaw),rz=-Math.sin(yaw),center=curveX(z)+offset;
+    edgePoints[0].push(new Vector3(center-rx*BRANCH_WIDTH/2,0.075,z+rz*BRANCH_WIDTH/2));
+    edgePoints[1].push(new Vector3(center+rx*BRANCH_WIDTH/2,0.075,z-rz*BRANCH_WIDTH/2));
+  }
+  MeshBuilder.CreateLines(null,{points:edgePoints[0],instance:branch.edgeLeft});
+  MeshBuilder.CreateLines(null,{points:edgePoints[1],instance:branch.edgeRight});
+  for(const item of branch.dashes){
+    const z=startZ+item.z,t=item.z/BRANCH_LENGTH,offset=side*24*Math.sin(Math.PI*t);
+    const yaw=Math.atan(curveSlope(z)+side*24*Math.PI/BRANCH_LENGTH*Math.cos(Math.PI*t));
+    const dx=Math.sin(yaw)*2.5,dz=Math.cos(yaw)*2.5,x=curveX(z)+offset;
+    MeshBuilder.CreateLines(null,{points:[new Vector3(x-dx,0.078,z-dz),new Vector3(x+dx,0.078,z+dz)],instance:item.mesh});
+  }
 }
 const branchSegments=[];
 function makeBranch(index,startZ,side){
@@ -206,7 +223,15 @@ function makeBranch(index,startZ,side){
   mesh.setVerticesData(VertexBuffer.UVKind,uvs,true);
   mesh.setIndices(indices);
   mesh.material=asphalt;mesh.receiveShadows=true;mesh.isPickable=false;
-  const branch={mesh,startZ,side};
+  const edgeLeft=MeshBuilder.CreateLines("branch-edge-left-"+index,{points:[Vector3.Zero(),Vector3.Zero()],updatable:true},scene);
+  const edgeRight=MeshBuilder.CreateLines("branch-edge-right-"+index,{points:[Vector3.Zero(),Vector3.Zero()],updatable:true},scene);
+  edgeLeft.color=edgeRight.color=new Color3(0.88,0.87,0.82);
+  const dashes=[];
+  for(let z=18;z<BRANCH_LENGTH-8;z+=18){
+    const dash=MeshBuilder.CreateLines("branch-center-dash-"+index,{points:[Vector3.Zero(),Vector3.Zero()] ,updatable:true},scene);
+    dash.color=new Color3(0.92,0.9,0.82);dashes.push({mesh:dash,z});
+  }
+  const branch={mesh,startZ,side,edgeLeft,edgeRight,dashes};
   updateBranchMesh(branch,startZ,side);
   return branch;
 }
