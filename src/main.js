@@ -275,7 +275,7 @@ for(let z=30;z<SEGMENT*SEGMENT_COUNT;z+=40){
 // Keep only a rolling near-field pool instantiated to protect frame time and memory.
 let buildingTemplates=[],treeTemplates=[];
 function applyEnvironmentAsset(prop){
-  if(prop.assetApplied||Math.abs(prop.root.position.z-car.position.z)>620)return;
+  if(smokeMode||prop.assetApplied||Math.abs(prop.root.position.z-car.position.z)>360)return;
   const pool=prop.kind==="building"?buildingTemplates:treeTemplates;
   if(!pool.length)return;
   const template=pool[Math.abs(prop.seed||0)%pool.length];
