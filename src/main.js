@@ -6,13 +6,14 @@ import {
 import "@babylonjs/loaders";
 import "./style.css";
 
+const smokeMode=new URLSearchParams(window.location.search).has("smoke");
 const canvas=document.createElement("canvas");
 canvas.id="renderCanvas";
 canvas.tabIndex=0;
 canvas.addEventListener("pointerdown",()=>canvas.focus());
 document.querySelector("#game").appendChild(canvas);
 const engine=new Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true},true);
-engine.setHardwareScalingLevel(Math.min(1.35,1/Math.min(window.devicePixelRatio||1,1.5)));
+engine.setHardwareScalingLevel(smokeMode?2.5:Math.min(1.35,1/Math.min(window.devicePixelRatio||1,1.5)));
 const scene=new Scene(engine);
 scene.clearColor=new Color4(0.52,0.68,0.79,1);
 scene.fogMode=Scene.FOGMODE_EXP2;
@@ -196,10 +197,10 @@ function addBuilding(xSide,z,seed){
   const w=10+(seed%4)*2.5,d=13+(seed%3)*3,h=16+(seed*13%9)*5;
   const body=MeshBuilder.CreateBox("building",{width:w,height:h,depth:d},scene);
   body.parent=root;body.position.y=h/2;body.material=buildingMats[seed%buildingMats.length];
-  shadowGenerator.addShadowCaster(body);
+  if(!smokeMode)shadowGenerator.addShadowCaster(body);
   const roof=MeshBuilder.CreateBox("roof-cap",{width:w*0.75,height:0.6,depth:d*0.75},scene);
   roof.parent=root;roof.position.y=h+0.3;roof.material=concrete;
-  shadowGenerator.addShadowCaster(roof);
+  if(!smokeMode)shadowGenerator.addShadowCaster(roof);
   for(let row=0;row<Math.min(4,Math.floor(h/7));row++){
     const strip=MeshBuilder.CreateBox("window-band",{width:w*0.78,height:0.65,depth:0.04},scene);
     strip.parent=root;strip.position.set(0,4+row*6,d/2+0.025);strip.material=glassMats[(seed+row)%glassMats.length];
@@ -212,10 +213,10 @@ function addTree(side,z,seed){
   const root=new TransformNode("roadside-tree",scene);root.parent=world;
   const trunk=MeshBuilder.CreateCylinder("tree-trunk",{height:4+seed%3,diameter:0.45,tessellation:7},scene);
   trunk.parent=root;trunk.position.y=2+seed%2;trunk.material=trunkMat;
-  shadowGenerator.addShadowCaster(trunk);
+  if(!smokeMode)shadowGenerator.addShadowCaster(trunk);
   const crown=MeshBuilder.CreateSphere("tree-crown",{diameter:5+seed%3,segments:7},scene);
   crown.parent=root;crown.position.y=5+seed%2;crown.material=treeMat;
-  shadowGenerator.addShadowCaster(crown);
+  if(!smokeMode)shadowGenerator.addShadowCaster(crown);
   root.position.set(curveX(z)+side*(ROAD_W/2+8+(seed%5)*3),0,z);
   root.rotation.y=seed*0.7;
   props.push({root,side,seed,kind:"tree"});
@@ -224,10 +225,10 @@ function addStreetLamp(side,z){
   const root=new TransformNode("streetlamp",scene);root.parent=world;
   const pole=MeshBuilder.CreateCylinder("lamp-pole",{height:7,diameter:0.12,tessellation:8},scene);
   pole.parent=root;pole.position.y=3.5;pole.material=lampMat;
-  shadowGenerator.addShadowCaster(pole);
+  if(!smokeMode)shadowGenerator.addShadowCaster(pole);
   const arm=MeshBuilder.CreateBox("lamp-arm",{width:2.4,height:0.1,depth:0.12},scene);
   arm.parent=root;arm.position.set(-side*1.1,6.8,0);arm.material=lampMat;
-  shadowGenerator.addShadowCaster(arm);
+  if(!smokeMode)shadowGenerator.addShadowCaster(arm);
   const bulb=MeshBuilder.CreateSphere("lamp-bulb",{diameter:0.35,segments:8},scene);
   bulb.parent=root;bulb.position.set(-side*2.15,6.7,0);bulb.material=lampGlow;
   root.position.set(curveX(z)+side*(ROAD_W/2+5),0,z);root.rotation.y=curveYaw(z);
@@ -253,15 +254,15 @@ const car=new TransformNode("player-car",scene);
 const fallback=new TransformNode("temporary-visual-fallback",scene);fallback.parent=car;
 const fallbackBody=MeshBuilder.CreateBox("fallback-body",{width:2,height:0.62,depth:4.2},scene);
 fallbackBody.parent=fallback;fallbackBody.position.y=0.68;fallbackBody.material=mat("fallback paint","#285c9a",0.25);
-shadowGenerator.addShadowCaster(fallbackBody);
+if(!smokeMode)shadowGenerator.addShadowCaster(fallbackBody);
 const fallbackCabin=MeshBuilder.CreateBox("fallback-cabin",{width:1.55,height:0.68,depth:2.1},scene);
 fallbackCabin.parent=fallback;fallbackCabin.position.set(0,1.22,-0.22);fallbackCabin.material=mat("fallback glass","#172b38",0.2);
-shadowGenerator.addShadowCaster(fallbackCabin);
+if(!smokeMode)shadowGenerator.addShadowCaster(fallbackCabin);
 const fallbackWheels=[];
 for(const x of [-1.03,1.03])for(const z of [-1.35,1.35]){
   const wheel=MeshBuilder.CreateCylinder("fallback-wheel",{diameter:0.68,height:0.27,tessellation:20},scene);
   wheel.parent=fallback;wheel.rotation.z=Math.PI/2;wheel.position.set(x,0.36,z);wheel.material=mat("fallback rubber","#101214");
-  fallbackWheels.push(wheel);shadowGenerator.addShadowCaster(wheel);
+  fallbackWheels.push(wheel);if(!smokeMode)shadowGenerator.addShadowCaster(wheel);
 }
 car.position.set(curveX(8),0,8);
 let playerModel=null;
@@ -283,7 +284,7 @@ async function loadPlayerCar(){
     playerModel.position.y-=bounds.min.y;
     const nodes=[...imported.transformNodes,...imported.meshes];
     const findNode=name=>nodes.find(n=>n.name===name);
-    for(const mesh of imported.meshes)if(mesh.getTotalVertices()>0)shadowGenerator.addShadowCaster(mesh);
+    for(const mesh of imported.meshes)if(mesh.getTotalVertices()>0)if(!smokeMode)shadowGenerator.addShadowCaster(mesh);
     playerWheels=["Wheel_FL","Wheel_FR","Wheel_RL","Wheel_RR"].map(findNode).filter(Boolean);
     frontWheels=["Wheel_FL","Wheel_FR"].map(findNode).filter(Boolean);
     steeringWheel=findNode("Steering_Wheel");
@@ -299,7 +300,7 @@ async function loadPlayerCar(){
         const trafficImport=await SceneLoader.ImportMeshAsync("",base,spec.file,scene);
         const root=new TransformNode("traffic-"+spec.file,scene);
         const parts=[...trafficImport.transformNodes,...trafficImport.meshes];
-        for(const mesh of trafficImport.meshes)if(mesh.getTotalVertices()>0)shadowGenerator.addShadowCaster(mesh);
+        for(const mesh of trafficImport.meshes)if(mesh.getTotalVertices()>0)if(!smokeMode)shadowGenerator.addShadowCaster(mesh);
         for(const node of parts)if(!node.parent)node.parent=root;
         const wheels=parts.filter(n=>/^Wheel_(FL|FR|RL|RR)$/.test(n.name));
         root.position.set(curveX(car.position.z+spec.z)+spec.offset,0,car.position.z+spec.z);
