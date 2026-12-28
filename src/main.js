@@ -15,6 +15,7 @@ document.querySelector("#game").appendChild(canvas);
 const engine=new Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true},true);
 engine.setHardwareScalingLevel(smokeMode?2.5:Math.min(1.35,1/Math.min(window.devicePixelRatio||1,1.5)));
 const scene=new Scene(engine);
+scene.maxSimultaneousLights=8;
 scene.clearColor=new Color4(0.52,0.68,0.79,1);
 scene.fogMode=Scene.FOGMODE_EXP2;
 scene.fogDensity=0.0015;
@@ -273,8 +274,9 @@ function addStreetLamp(side,z){
   if(!smokeMode)shadowGenerator.addShadowCaster(arm);
   const bulb=MeshBuilder.CreateSphere("lamp-bulb",{diameter:0.35,segments:8},scene);
   bulb.parent=root;bulb.position.set(-side*2.15,6.7,0);bulb.material=lampGlow;
-  const light=new PointLight("streetlamp-light",new Vector3(-side*2.15,6.55,0),scene);
-  light.parent=root;light.diffuse=new Color3(1,0.78,0.48);light.specular=new Color3(1,0.82,0.58);light.range=34;light.intensity=0;
+  const hasLampLights=props.filter(p=>p.kind==="lamp"&&p.light).length;
+  const light=!smokeMode&&hasLampLights<4?new PointLight("streetlamp-light",new Vector3(-side*2.15,6.55,0),scene):null;
+  if(light){light.parent=root;light.diffuse=new Color3(1,0.78,0.48);light.specular=new Color3(1,0.82,0.58);light.range=34;light.intensity=0;}
   root.position.set(curveX(z)+side*(ROAD_W/2+5),0,z);root.rotation.y=curveYaw(z);
   props.push({root,side,kind:"lamp",light});
 }
