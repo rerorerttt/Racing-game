@@ -448,7 +448,7 @@ camera.setTarget(car.position.add(new Vector3(0,1.1,8)));
 scene.activeCamera=camera;
 
 const keys=new Set();
-if(smokeMode)Object.defineProperty(window,"__racerDebug",{value:{get speed(){return speed},get keys(){return Array.from(keys)},get frames(){return frameCount},get paused(){return paused}}});
+if(smokeMode)Object.defineProperty(window,"__racerDebug",{value:{get speed(){return speed},get keys(){return Array.from(keys)},get frames(){return frameCount},get paused(){return paused},get skyReady(){return cloudSky.isReady()}}});
 let speed=0,lateralSpeed=0,steer=0,cameraMode=0,elapsed=0,paused=false,routeBranch=null,cameraDistance=13,cameraHeight=4.4,frameCount=0;
 let audioContext=null,audioMaster=null,engineSamples=null,engineSampleGains=[],audioLoadPromise=null;
 let currentGear=1;
