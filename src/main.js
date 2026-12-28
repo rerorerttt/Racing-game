@@ -30,8 +30,8 @@ const skyMat=new SkyMaterial("day-sky-material",scene);
 skyMat.backFaceCulling=false;
 skyMat.inclination=0.49;skyMat.azimuth=0.25;skyMat.luminance=1;
 skyMat.turbidity=8;skyMat.rayleigh=2;skyMat.mieCoefficient=0.005;skyMat.mieDirectionalG=0.8;
-skyMat.useSunPosition=true;skyMat.sunPosition=new Vector3(-0.45,0.65,0.28);
-skyMat.cloudsEnabled=true;skyMat.cloudsOpacity=0.82;skyMat.cloudsDensity=0.48;skyMat.cloudsSpeed=0.35;
+skyMat.useSunPosition=true;skyMat.sunPosition=new Vector3(-225,325,140);
+skyMat.cloudiness=0.28;
 skyDome.material=skyMat;
 
 const hemi=new HemisphericLight("sky-fill",new Vector3(0,1,0),scene);
