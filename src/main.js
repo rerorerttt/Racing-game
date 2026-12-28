@@ -410,7 +410,7 @@ function updateStreaming(){
 }
 function updateLighting(dt){
   elapsed+=dt;
-  const phase=(elapsed/720)%1;
+  const phase=((elapsed/720)+0.5)%1;
   const sunHeight=Math.sin(phase*Math.PI*2-Math.PI/2);
   const daylight=Math.max(0,Math.min(1,(sunHeight+0.12)/0.55));
   sun.direction=new Vector3(-0.45,-Math.max(0.08,sunHeight),0.28);
