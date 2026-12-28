@@ -1,6 +1,6 @@
 import {
   Engine, Scene, SceneLoader, Vector3, Color3, Color4, HemisphericLight,
-  DirectionalLight, PointLight, MeshBuilder, StandardMaterial, FollowCamera, KeyboardEventTypes,
+  DirectionalLight, PointLight, MeshBuilder, StandardMaterial, DynamicTexture, FollowCamera, KeyboardEventTypes,
   TransformNode, Mesh, VertexData, VertexBuffer, Texture, ShadowGenerator
 } from "@babylonjs/core";
 import "@babylonjs/loaders";
@@ -18,6 +18,13 @@ const scene=new Scene(engine);
 scene.clearColor=new Color4(0.52,0.68,0.79,1);
 scene.fogMode=Scene.FOGMODE_EXP2;
 scene.fogDensity=0.0015;
+// Real panoramic urban environment instead of a flat colour horizon.
+const skyDome=MeshBuilder.CreateSphere("panoramic-sky",{diameter:5200,segments:32},scene);
+skyDome.isPickable=false;skyDome.infiniteDistance=true;
+const skyMat=new StandardMaterial("panoramic-sky-material",scene);
+skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.emissiveColor=Color3.White();
+skyMat.diffuseTexture=new Texture(import.meta.env.BASE_URL+"assets/sky/urban_street_01.jpg",scene,false,true,Texture.TRILINEAR_SAMPLINGMODE);
+skyMat.diffuseTexture.coordinatesMode=Texture.FIXED_EQUIRECTANGULAR_MODE;skyMat.diffuseTexture.level=0.82;skyDome.material=skyMat;
 
 const hemi=new HemisphericLight("sky-fill",new Vector3(0,1,0),scene);
 hemi.intensity=0.78;
@@ -56,14 +63,27 @@ grass.bumpTexture.uScale=60;grass.bumpTexture.vScale=60;
 grass.specularColor=new Color3(0.035,0.035,0.035);grass.specularPower=8;
 const concrete=mat("concrete","#686d6e");
 const buildingMats=["#59646b","#77736c","#817c70","#535e62","#918879"].map((c,i)=>mat("district facade "+i,c));
+const facadeTextures=buildingMats.map((_,index)=>{
+ const tex=new DynamicTexture("architectural-facade-"+index,{width:512,height:512},scene,false),ctx=tex.getContext();
+ const bases=["#303e49","#5a5a55","#716b60","#35464c","#777064"];ctx.fillStyle=bases[index];ctx.fillRect(0,0,512,512);
+ for(let floor=0;floor<12;floor++){const y=18+floor*41;ctx.fillStyle="rgba(8,13,18,.48)";ctx.fillRect(0,y+29,512,5);
+  for(let col=0;col<8;col++){const x=12+col*63,lit=((floor*17+col*11+index*7)%9)<3;ctx.fillStyle=lit?"#d6bd8b":"#172b39";ctx.fillRect(x,y,42,25);ctx.fillStyle=lit?"rgba(255,230,174,.34)":"rgba(150,190,205,.24)";ctx.fillRect(x+3,y+3,4,19);ctx.fillStyle="rgba(5,10,14,.8)";ctx.fillRect(x,y+24,42,3);}}
+ for(let x=0;x<512;x+=64){ctx.fillStyle="rgba(210,205,190,.16)";ctx.fillRect(x,0,3,512);}tex.update(false);return tex;
+});
 const glassMats=["#17252c","#1e3038","#263940"].map((c,i)=>mat("building glass "+i, c,0.25));
-const treeMat=mat("tree foliage","#344c35");
-const trunkMat=mat("tree trunk","#514333");
+const treeMat=mat("tree foliage","#344c35");const trunkMat=mat("tree trunk","#514333");
+const treeAtlas=new DynamicTexture("tree-billboard-atlas",{width:512,height:768},scene,false),treeCtx=treeAtlas.getContext();treeCtx.clearRect(0,0,512,768);
+treeCtx.fillStyle="#493b2c";treeCtx.fillRect(246,430,20,300);
+for(let b=0;b<18;b++){const a=b*Math.PI*2/18,x=256+Math.cos(a)*92,y=455+Math.sin(a)*110;treeCtx.strokeStyle="#594735";treeCtx.lineWidth=7;treeCtx.beginPath();treeCtx.moveTo(256,650);treeCtx.lineTo(x,y);treeCtx.stroke();}
+let leafSeed=23;const leafRand=()=>{leafSeed=(leafSeed*1664525+1013904223)>>>0;return leafSeed/4294967296;};
+for(let i=0;i<1250;i++){const a=leafRand()*Math.PI*2,r=Math.sqrt(leafRand()),x=256+Math.cos(a)*Math.min(190,150*r),y=355+Math.sin(a)*Math.min(260,205*r),rad=4+leafRand()*12,g=45+Math.floor(leafRand()*65),rr=20+Math.floor(leafRand()*22),bb=18+Math.floor(leafRand()*22);const grad=treeCtx.createRadialGradient(x-rad*.3,y-rad*.3,1,x,y,rad);grad.addColorStop(0,"rgb("+(g+22)+","+(rr+24)+","+(bb+14)+")");grad.addColorStop(1,"rgb("+g+","+rr+","+bb+")");treeCtx.fillStyle=grad;treeCtx.beginPath();treeCtx.ellipse(x,y,rad*1.1,rad*.82,leafRand(),0,Math.PI*2);treeCtx.fill();}
+treeAtlas.update(false);const treeBillboardMat=new StandardMaterial("detailed-tree-billboard",scene);treeBillboardMat.diffuseTexture=treeAtlas;treeBillboardMat.opacityTexture=treeAtlas;treeBillboardMat.useAlphaFromDiffuseTexture=true;treeBillboardMat.backFaceCulling=false;treeBillboardMat.specularColor=Color3.Black();treeBillboardMat.emissiveColor=new Color3(.13,.16,.12);
 const lampMat=mat("street lamp","#343a3d");
 const lampGlow=mat("street lamp glow","#fff0c4",0.2,"#f4d59a");
 
 const TERRAIN_LENGTH=1200,TERRAIN_COUNT=4;
 const terrainTiles=[];
+const distantHillMat=mat("distant terrain","#53634f");for(let i=0;i<34;i++){const hill=MeshBuilder.CreateCylinder("distant-hill",{height:24+(i%7)*8,diameterTop:0,diameterBottom:150+(i%5)*35,tessellation:7},scene);hill.position.set((i%2?1:-1)*(190+(i%6)*75),-8,100+(i*173)%1900);hill.material=distantHillMat;hill.isPickable=false;}
 for(let i=0;i<TERRAIN_COUNT;i++){
   const tile=MeshBuilder.CreateGround("terrain-tile-"+i,{width:1800,height:TERRAIN_LENGTH},scene);
   tile.position.set(0,-0.2,i*TERRAIN_LENGTH);
@@ -198,7 +218,7 @@ function addBuilding(xSide,z,seed){
   const root=new TransformNode("building-block",scene);root.parent=world;
   const w=14+(seed%4)*3.5,d=18+(seed%3)*5,h=22+(seed*13%11)*6;
   const body=MeshBuilder.CreateBox("building",{width:w,height:h,depth:d},scene);
-  body.parent=root;body.position.y=h/2;body.material=buildingMats[seed%buildingMats.length];
+  body.parent=root;body.position.y=h/2;const facade=new StandardMaterial("facade-material-"+seed,scene);facade.diffuseTexture=facadeTextures[seed%facadeTextures.length];facade.diffuseTexture.uScale=1;facade.diffuseTexture.vScale=Math.max(1,h/28);facade.specularColor=new Color3(0.22,0.24,0.26);facade.specularPower=38;body.material=facade;
   if(!smokeMode)shadowGenerator.addShadowCaster(body);
   const roof=MeshBuilder.CreateBox("roof-cap",{width:w*0.75,height:0.6,depth:d*0.75},scene);
   roof.parent=root;roof.position.y=h+0.3;roof.material=concrete;
@@ -212,16 +232,11 @@ function addBuilding(xSide,z,seed){
   props.push({root,side:xSide,seed,kind:"building"});
 }
 function addTree(side,z,seed){
-  const root=new TransformNode("roadside-tree",scene);root.parent=world;
-  const trunk=MeshBuilder.CreateCylinder("tree-trunk",{height:4+seed%3,diameter:0.45,tessellation:7},scene);
-  trunk.parent=root;trunk.position.y=2+seed%2;trunk.material=trunkMat;
-  if(!smokeMode)shadowGenerator.addShadowCaster(trunk);
-  const crown=MeshBuilder.CreateSphere("tree-crown",{diameter:5+seed%3,segments:7},scene);
-  crown.parent=root;crown.position.y=5+seed%2;crown.material=treeMat;
-  if(!smokeMode)shadowGenerator.addShadowCaster(crown);
-  root.position.set(curveX(z)+side*(ROAD_W/2+8+(seed%5)*3),0,z);
-  root.rotation.y=seed*0.7;
-  props.push({root,side,seed,kind:"tree"});
+ const root=new TransformNode("roadside-tree-billboard",scene);root.parent=world;
+ const height=10+(seed%5)*1.1,width=6.2+(seed%4)*.7;
+ const a=MeshBuilder.CreatePlane("tree-card-a",{width,height,sideOrientation:Mesh.DOUBLESIDE},scene),b=MeshBuilder.CreatePlane("tree-card-b",{width,height,sideOrientation:Mesh.DOUBLESIDE},scene);
+ a.parent=root;b.parent=root;a.position.y=height/2;b.position.y=height/2;b.rotation.y=Math.PI/2;a.material=b.material=treeBillboardMat;a.billboardMode=Mesh.BILLBOARDMODE_Y;b.billboardMode=Mesh.BILLBOARDMODE_Y;
+ root.position.set(curveX(z)+side*(ROAD_W/2+11+(seed%5)*4),0,z);props.push({root,side,seed,kind:"tree"});
 }
 function addStreetLamp(side,z){
   const root=new TransformNode("streetlamp",scene);root.parent=world;
