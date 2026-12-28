@@ -290,7 +290,7 @@ for(let z=30;z<SEGMENT*SEGMENT_COUNT;z+=40){
     addBuilding(side,z,seed++);
     props[props.length-1].root.setEnabled(true);
     addTree(side,z+17,seed++);
-    props[props.length-1].root.setEnabled(true);
+    props[props.length-1].root.setEnabled(isGreenDistrict(z+17)||(isUrbanDistrict(z+17)&&districtAt(z+17)%160<40));
     if(z<1400&&Math.round(z)%112<28)addStreetLamp(side,z+4);
   }
 
@@ -527,7 +527,7 @@ function updateStreaming(){
       p.root.position.x=curveX(nextZ)+p.side*(ROAD_W/2+(p.kind==="building"?13+(p.seed%3)*7:p.kind==="lamp"?5:8+(p.seed%5)*3));
       p.root.rotation.y=curveYaw(nextZ);
       const district=districtAt(nextZ);
-      p.root.setEnabled(p.kind==="building"?isUrbanDistrict(nextZ):p.kind==="lamp"?(district<2600||district>=7800):isGreenDistrict(nextZ));
+      p.root.setEnabled(p.kind==="building"?isUrbanDistrict(nextZ):p.kind==="lamp"?(district<2600||district>=7800):p.kind==="tree"?(isGreenDistrict(nextZ)||(isUrbanDistrict(nextZ)&&district%160<40)):false);
       if(p.assetClone){p.assetClone.dispose(false,false);p.assetClone=null;p.assetApplied=false;for(const mesh of p.placeholderMeshes||[])mesh.isVisible=true;}
     }
     if(p.kind==="building"||p.kind==="tree")applyEnvironmentAsset(p);
