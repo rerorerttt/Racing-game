@@ -273,8 +273,10 @@ function addStreetLamp(side,z){
   if(!smokeMode)shadowGenerator.addShadowCaster(arm);
   const bulb=MeshBuilder.CreateSphere("lamp-bulb",{diameter:0.35,segments:8},scene);
   bulb.parent=root;bulb.position.set(-side*2.15,6.7,0);bulb.material=lampGlow;
+  const light=new PointLight("streetlamp-light",new Vector3(-side*2.15,6.55,0),scene);
+  light.parent=root;light.diffuse=new Color3(1,0.78,0.48);light.specular=new Color3(1,0.82,0.58);light.range=34;light.intensity=0;
   root.position.set(curveX(z)+side*(ROAD_W/2+5),0,z);root.rotation.y=curveYaw(z);
-  props.push({root,side,kind:"lamp"});
+  props.push({root,side,kind:"lamp",light});
 }
 const DISTRICT_LENGTH=9000;
 function districtAt(z){return ((z%DISTRICT_LENGTH)+DISTRICT_LENGTH)%DISTRICT_LENGTH;}
@@ -535,6 +537,7 @@ function updateLighting(dt){
   sun.intensity=0.08+daylight*1.35;
   hemi.intensity=0.12+daylight*0.58;
   const headlightPower=Math.max(0,(0.48-daylight)*3.2);if(headlightLeft)headlightLeft.intensity=headlightPower;if(headlightRight)headlightRight.intensity=headlightPower;
+  const night=1-daylight;for(const p of props)if(p.kind==="lamp"&&p.light)p.light.intensity=night*1.9;
 
   const sky=Color3.Lerp(new Color3(0.018,0.026,0.052),new Color3(0.48,0.65,0.78),daylight);
   scene.fogColor=sky;
