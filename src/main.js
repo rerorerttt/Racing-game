@@ -290,7 +290,7 @@ for(let z=30;z<SEGMENT*SEGMENT_COUNT;z+=40){
     addBuilding(side,z,seed++);
     props[props.length-1].root.setEnabled(true);
     addTree(side,z+17,seed++);
-    props[props.length-1].root.setEnabled(false);
+    props[props.length-1].root.setEnabled(true);
     if(z<1400&&Math.round(z)%112<28)addStreetLamp(side,z+4);
   }
 
