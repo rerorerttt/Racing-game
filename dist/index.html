@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090d12" />
+  <title>Infinite Racer</title>
+  <script type="module" crossorigin src="./assets/index-B76ubJYG.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Dpv31AZc.css">
+</head>
+<body>
+  <div id="game"></div>
+  <div id="hud">
+    <div class="brand">INFINITE <span>RACER</span></div>
+    <div class="top-actions"><button id="camera" type="button">КАМЕРА · C</button><button id="credits" type="button">КРЕДИТЫ</button><button id="pause" type="button">ПАУЗА</button></div>
+  <div id="credits-panel" class="credits-panel" hidden><div class="credits-card"><button id="close-credits" class="credits-close" type="button">×</button><div class="credits-title">ASSET CREDITS</div><p><strong>Vehicle fleet</strong> — Mid-Engine Supercar, V12 Grand Tourer, Flagship Luxury Saloon and Electric Luxury Fastback by <a href="https://vinish.dev/free-3d-models/premium-vehicles" target="_blank" rel="noreferrer">vinish.dev</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></p><p><strong>Asphalt 02</strong> by Rob Tuytel · <a href="https://polyhaven.com/a/asphalt_02" target="_blank" rel="noreferrer">Poly Haven</a> · CC0</p><p><strong>Grass Ground</strong> by Charlotte Baglioni · <a href="https://polyhaven.com/a/grass_ground" target="_blank" rel="noreferrer">Poly Haven</a> · CC0</p></div></div>
+    <div id="route-hint" class="route-hint"></div>
+    <div class="speed"><div class="gear-readout">GEAR <b id="gear">1</b></div><strong id="speed">000</strong><small>KM/H</small><div class="rpm-track"><i id="rpm-fill"></i></div></div>
+    <div class="help">WASD / стрелки — управление · На развилках выбирай съезд рулём · Пробел — тормоз · C — камера · Esc — пауза</div>
+    <div class="touch-controls">
+      <div class="touch-steer"><button id="touch-left" aria-label="Влево">◀</button><button id="touch-right" aria-label="Вправо">▶</button></div>
+      <div class="touch-pedals"><button id="touch-brake" aria-label="Тормоз">ТОРМОЗ</button><button id="touch-gas" aria-label="Газ">ГАЗ</button></div>
+    </div>
+  </div>
+  <div id="loading">ЗАГРУЗКА МИРА…</div>
+</body>
+</html>
