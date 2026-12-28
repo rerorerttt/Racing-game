@@ -42,9 +42,7 @@ jobs:
           for i in "${!trees[@]}"; do
             curl -L --fail --retry 3 "https://mint.gg/free-3d-models/png/${trees[$i]}.png?v=2026-12-08" -o "public/assets/environment/trees/tree-sprite-$i.png"
           done
-          test -s public/assets/environment/city-building.glb
-          test -s public/assets/environment/apartment-building.glb
-          test -s public/assets/environment/small-apartment-building.glb
+          for building in realistic-city-building glass-office-building modern-office-building art-deco-apartment-building small-apartment-building; do test -s "public/assets/environment/$building.glb"; done
           for i in {0..11}; do test -s "public/assets/environment/trees/tree-sprite-$i.png"; done
       - name: Stage runtime vehicle model
         run: |
@@ -68,7 +66,7 @@ jobs:
           curl --fail --silent http://127.0.0.1:4173/ >/dev/null
           curl --fail --silent http://127.0.0.1:4173/assets/cars/mid-engine-supercar.glb -o /dev/null
           curl --fail --silent --head http://127.0.0.1:4173/assets/sky/urban_street_01_2k.hdr >/dev/null
-          for asset in city-building apartment-building small-apartment-building; do curl --fail --silent --head "http://127.0.0.1:4173/assets/environment/$asset.glb" >/dev/null; done
+          for asset in realistic-city-building glass-office-building modern-office-building art-deco-apartment-building small-apartment-building; do curl --fail --silent --head "http://127.0.0.1:4173/assets/environment/$asset.glb" >/dev/null; done
           for i in {0..11}; do curl --fail --silent --head "http://127.0.0.1:4173/assets/environment/trees/tree-sprite-$i.png" >/dev/null; done
           curl --fail --silent http://127.0.0.1:4173/assets/cars/v12-grand-tourer.glb -o /dev/null
           curl --fail --silent http://127.0.0.1:4173/assets/cars/flagship-luxury-saloon.glb -o /dev/null
