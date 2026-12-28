@@ -133,6 +133,7 @@ function updateRoadSegment(s,startZ){
   VertexData.ComputeNormals(p,s.mesh.getIndices(),n);
   s.mesh.updateVerticesData(VertexBuffer.PositionKind,p);
   s.mesh.updateVerticesData(VertexBuffer.NormalKind,n);
+  s.mesh.refreshBoundingInfo();
   s.mesh.position.set(baseX,0,startZ);
   s.markings.position.set(baseX,0,startZ);
   s.markings.rotation.y=curveYaw(mid);
