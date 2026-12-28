@@ -18,6 +18,7 @@ const scene=new Scene(engine);
 scene.clearColor=new Color4(0.52,0.68,0.79,1);
 scene.fogMode=Scene.FOGMODE_EXP2;
 scene.fogDensity=0.0015;
+if(!smokeMode){
 // HDR environment supplies a real photographic urban horizon and reflections.
 const urbanHDR=new HDRCubeTexture(import.meta.env.BASE_URL+"assets/sky/urban_street_01_2k.hdr",scene,256,false,true,false,false);
 scene.environmentTexture=urbanHDR;
@@ -28,6 +29,7 @@ const skyMat=new StandardMaterial("urban-skybox-material",scene);
 skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.reflectionTexture=urbanHDR;
 skyMat.reflectionTexture.coordinatesMode=Texture.SKYBOX_MODE;
 skyMat.diffuseColor=Color3.Black();skyMat.specularColor=Color3.Black();skyDome.material=skyMat;
+}
 
 const hemi=new HemisphericLight("sky-fill",new Vector3(0,1,0),scene);
 hemi.intensity=0.78;
@@ -309,9 +311,9 @@ if(!smokeMode)loadEnvironmentTemplates().catch(error=>console.warn("Environment 
 
 // Player controller root: physics uses lateral offset from the curved road centerline.
 const car=new TransformNode("player-car",scene);
-const headlightLeft=new SpotLight("headlight-left",new Vector3(-0.62,0.82,1.7),new Vector3(-0.04,-0.12,1),1.08,18,scene);
-const headlightRight=new SpotLight("headlight-right",new Vector3(0.62,0.82,1.7),new Vector3(0.04,-0.12,1),1.08,18,scene);
-for(const light of [headlightLeft,headlightRight]){light.parent=car;light.diffuse=new Color3(0.78,0.86,1);light.specular=new Color3(0.8,0.88,1);light.intensity=0;light.range=105;}
+const headlightLeft=smokeMode?null:new SpotLight("headlight-left",new Vector3(-0.62,0.82,1.7),new Vector3(-0.04,-0.12,1),1.08,18,scene);
+const headlightRight=smokeMode?null:new SpotLight("headlight-right",new Vector3(0.62,0.82,1.7),new Vector3(0.04,-0.12,1),1.08,18,scene);
+for(const light of [headlightLeft,headlightRight].filter(Boolean)){light.parent=car;light.diffuse=new Color3(0.78,0.86,1);light.specular=new Color3(0.8,0.88,1);light.intensity=0;light.range=105;}
 
 const fallback=new TransformNode("temporary-visual-fallback",scene);fallback.parent=car;
 const fallbackBody=MeshBuilder.CreateBox("fallback-body",{width:2,height:0.62,depth:4.2},scene);
@@ -504,7 +506,7 @@ function updateLighting(dt){
   sun.direction=new Vector3(-0.45,-Math.max(0.08,sunHeight),0.28);
   sun.intensity=0.08+daylight*1.35;
   hemi.intensity=0.12+daylight*0.58;
-  const headlightPower=Math.max(0,(0.48-daylight)*3.2);headlightLeft.intensity=headlightPower;headlightRight.intensity=headlightPower;
+  const headlightPower=Math.max(0,(0.48-daylight)*3.2);if(headlightLeft)headlightLeft.intensity=headlightPower;if(headlightRight)headlightRight.intensity=headlightPower;
 
   const sky=Color3.Lerp(new Color3(0.018,0.026,0.052),new Color3(0.48,0.65,0.78),daylight);
   scene.fogColor=sky;
