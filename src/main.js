@@ -255,7 +255,7 @@ function addBuilding(xSide,z,seed){
   }
   root.position.set(curveX(z)+xSide*(ROAD_W/2+32+(seed%4)*8),0,z);
   root.rotation.y=curveYaw(z);
-  props.push({root,side:xSide,seed,kind:"building"});
+  props.push({root,side:xSide,seed,kind:"building",collisionWidth:w,collisionDepth:d});
 }
 function addTree(side,z,seed){
  const root=new TransformNode("roadside-tree-impostor",scene);root.parent=world;
@@ -587,6 +587,17 @@ scene.onBeforeRenderObservable.add(()=>{
   if(routeBranch&&car.position.z>=routeBranch.startZ+BRANCH_LENGTH){routeBranch=null;roadOffset=0;}
   const nextCenterOffset=routeBranch?branchOffsetAt(routeBranch,car.position.z):0;
   car.position.x=curveX(car.position.z)+nextCenterOffset+roadOffset;
+  // Solid roadside building collision: stop the car rather than allowing it through a facade.
+  for(const obstacle of props){
+    if(obstacle.kind!=="building"||!obstacle.root.isEnabled())continue;
+    const dx=car.position.x-obstacle.root.position.x,dz=car.position.z-obstacle.root.position.z;
+    if(Math.abs(dz)<obstacle.collisionDepth*0.5+2.1&&Math.abs(dx)<obstacle.collisionWidth*0.5+1.25){
+      const push=Math.sign(dx||-obstacle.side);
+      car.position.x=obstacle.root.position.x+push*(obstacle.collisionWidth*0.5+1.35);
+      speed=Math.min(speed,Math.max(0,18-Math.abs(dz)*1.5));
+      lateralSpeed=push*Math.max(0,Math.abs(lateralSpeed)*0.35);
+    }
+  }
   const slipYaw=Math.atan2(lateralSpeed,Math.max(8,speed))*0.72;
   car.rotation.y=routeAngle+slipYaw;
   // Sports-car body roll is subtle; lateral load is not a motorcycle lean.
