@@ -582,7 +582,7 @@ scene.onBeforeRenderObservable.add(()=>{
   if(routeBranch){
     const t=Math.max(0,Math.min(1,(currentZ-routeBranch.startZ)/BRANCH_LENGTH));
     routeCenterOffset=branchOffsetAt(routeBranch,currentZ);
-    const branchSlope=curveSlope(currentZ)+routeBranch.side*14*Math.PI/BRANCH_LENGTH*Math.cos(Math.PI*t);
+    const branchSlope=curveSlope(currentZ)+routeBranch.side*24*Math.PI/BRANCH_LENGTH*Math.cos(Math.PI*t);
     routeAngle=Math.atan(branchSlope);
     edge=BRANCH_WIDTH/2-1.05;
   }
