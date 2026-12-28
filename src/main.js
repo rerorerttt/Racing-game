@@ -448,7 +448,8 @@ camera.setTarget(car.position.add(new Vector3(0,1.1,8)));
 scene.activeCamera=camera;
 
 const keys=new Set();
-let speed=0,lateralSpeed=0,steer=0,cameraMode=0,elapsed=0,paused=false,routeBranch=null,cameraDistance=13,cameraHeight=4.4;
+if(smokeMode)Object.defineProperty(window,"__racerDebug",{value:{get speed(){return speed},get keys(){return Array.from(keys)},get frames(){return frameCount},get paused(){return paused}}});
+let speed=0,lateralSpeed=0,steer=0,cameraMode=0,elapsed=0,paused=false,routeBranch=null,cameraDistance=13,cameraHeight=4.4,frameCount=0;
 let audioContext=null,audioMaster=null,engineSamples=null,engineSampleGains=[],audioLoadPromise=null;
 let currentGear=1;
 function startAudio(){
@@ -566,6 +567,7 @@ function updateLighting(dt){
   scene.fogDensity=0.00135+daylight*0.00025;
 }
 scene.onBeforeRenderObservable.add(()=>{
+  frameCount++;
   if(paused)return;
   const dt=Math.min(engine.getDeltaTime()/1000,0.033);
   const throttle=keys.has("w")||keys.has("arrowup");
