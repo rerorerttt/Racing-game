@@ -126,10 +126,13 @@ jobs:
               await page.locator("#renderCanvas").click({timeout:5000});
               await page.locator("#renderCanvas").evaluate(e=>e.focus());
               console.log("Canvas focused.");
+              await page.waitForFunction(()=>window.__racerDebug&&window.__racerDebug.frames>=20,{timeout:30000});
+              console.log("Rendered frames before input:",await page.evaluate(()=>window.__racerDebug.frames));
               await page.keyboard.down("ArrowUp");
-              await page.waitForTimeout(1800);
+              await page.waitForFunction(()=>window.__racerDebug&&window.__racerDebug.speed>0,{timeout:15000});
+              console.log("Input diagnostics:",JSON.stringify(await page.evaluate(()=>window.__racerDebug)));
               await page.keyboard.up("ArrowUp");
-              await page.waitForTimeout(500);
+              await page.waitForTimeout(200);
               const speed=Number(await page.locator("#speed").innerText());
               const loadingHidden=await page.locator("#loading").evaluate(e=>e.classList.contains("hidden"));
               await page.screenshot({path:"/tmp/infinite-racer-smoke.png",timeout:10000});
