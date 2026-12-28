@@ -78,13 +78,7 @@ const facadeTextures=buildingMats.map((_,index)=>{
 });
 const glassMats=["#17252c","#1e3038","#263940"].map((c,i)=>mat("building glass "+i, c,0.25));
 const facadeMaterials=facadeTextures.map((texture,index)=>{const material=new StandardMaterial("shared-building-facade-"+index,scene);material.diffuseTexture=texture;material.specularColor=new Color3(0.22,0.24,0.26);material.specularPower=38;return material;});
-const treeMat=mat("tree foliage","#344c35");const trunkMat=mat("tree trunk","#514333");
-const treeAtlas=new DynamicTexture("tree-billboard-atlas",{width:512,height:768},scene,false),treeCtx=treeAtlas.getContext();treeCtx.clearRect(0,0,512,768);
-treeCtx.fillStyle="#493b2c";treeCtx.fillRect(246,430,20,300);
-for(let b=0;b<18;b++){const a=b*Math.PI*2/18,x=256+Math.cos(a)*92,y=455+Math.sin(a)*110;treeCtx.strokeStyle="#594735";treeCtx.lineWidth=7;treeCtx.beginPath();treeCtx.moveTo(256,650);treeCtx.lineTo(x,y);treeCtx.stroke();}
-let leafSeed=23;const leafRand=()=>{leafSeed=(leafSeed*1664525+1013904223)>>>0;return leafSeed/4294967296;};
-for(let i=0;i<1250;i++){const a=leafRand()*Math.PI*2,r=Math.sqrt(leafRand()),x=256+Math.cos(a)*Math.min(190,150*r),y=355+Math.sin(a)*Math.min(260,205*r),rad=4+leafRand()*12,g=45+Math.floor(leafRand()*65),rr=20+Math.floor(leafRand()*22),bb=18+Math.floor(leafRand()*22);const grad=treeCtx.createRadialGradient(x-rad*.3,y-rad*.3,1,x,y,rad);grad.addColorStop(0,"rgb("+(g+22)+","+(rr+24)+","+(bb+14)+")");grad.addColorStop(1,"rgb("+g+","+rr+","+bb+")");treeCtx.fillStyle=grad;treeCtx.beginPath();treeCtx.ellipse(x,y,rad*1.1,rad*.82,leafRand(),0,Math.PI*2);treeCtx.fill();}
-treeAtlas.update(false);const treeBillboardMat=new StandardMaterial("detailed-tree-billboard",scene);treeBillboardMat.diffuseTexture=treeAtlas;treeBillboardMat.opacityTexture=treeAtlas;treeBillboardMat.useAlphaFromDiffuseTexture=true;treeBillboardMat.backFaceCulling=false;treeBillboardMat.specularColor=Color3.Black();treeBillboardMat.emissiveColor=new Color3(.13,.16,.12);
+const treeMat=mat("tree foliage","#344c35");
 const lampMat=mat("street lamp","#343a3d");
 const lampGlow=mat("street lamp glow","#fff0c4",0.2,"#f4d59a");
 
@@ -239,11 +233,10 @@ function addBuilding(xSide,z,seed){
   props.push({root,side:xSide,seed,kind:"building"});
 }
 function addTree(side,z,seed){
- const root=new TransformNode("roadside-tree-billboard",scene);root.parent=world;
- const height=10+(seed%5)*1.1,width=6.2+(seed%4)*.7;
- const a=MeshBuilder.CreatePlane("tree-card-a",{width,height,sideOrientation:Mesh.DOUBLESIDE},scene),b=MeshBuilder.CreatePlane("tree-card-b",{width,height,sideOrientation:Mesh.DOUBLESIDE},scene);
- a.parent=root;b.parent=root;a.position.y=height/2;b.position.y=height/2;b.rotation.y=Math.PI/2;a.material=b.material=treeBillboardMat;
- root.position.set(curveX(z)+side*(ROAD_W/2+11+(seed%5)*4),0,z);props.push({root,side,seed,kind:"tree"});
+ const root=new TransformNode("roadside-tree-impostor",scene);root.parent=world;
+ root.position.set(curveX(z)+side*(ROAD_W/2+11+(seed%5)*4),0,z);
+ root.rotation.y=(seed%8)*Math.PI/4;
+ props.push({root,side,seed,kind:"tree"});
 }
 function addStreetLamp(side,z){
   const root=new TransformNode("streetlamp",scene);root.parent=world;
@@ -282,18 +275,18 @@ function applyEnvironmentAsset(prop){
   const pool=prop.kind==="building"?buildingTemplates:treeTemplates;
   if(!pool.length)return;
   const template=pool[Math.abs(prop.seed||0)%pool.length];
-  const targetHeight=prop.kind==="building"?34+(prop.seed%3)*7:12+(prop.seed%4)*1.8;
+  const targetHeight=prop.kind==="building"?34+(prop.seed%3)*7:13+(prop.seed%4)*1.5;
   const scale=targetHeight/template.height;
   prop.placeholderMeshes=prop.root.getChildMeshes().filter(mesh=>!mesh.parent||mesh.parent===prop.root);
   for(const mesh of prop.root.getChildMeshes())mesh.isVisible=false;
   const copy=template.group.clone("world-"+template.file+"-"+prop.seed,prop.root,false);
   if(!copy){for(const mesh of prop.placeholderMeshes)mesh.isVisible=true;return;}
-  copy.setEnabled(true);copy.scaling.setAll(scale);copy.position.y=-template.minY*scale;
+  copy.setEnabled(true);copy.scaling.setAll(scale);copy.position.y=-template.minY*scale;if(prop.kind==="tree")copy.rotation.y=(prop.seed%8)*Math.PI/4;
   for(const mesh of copy.getChildMeshes()){mesh.isPickable=false;mesh.receiveShadows=true;}
   prop.assetClone=copy;prop.assetApplied=true;
 }
 async function loadEnvironmentTemplates(){
-  const files=["city-building.glb","apartment-building.glb","small-apartment-building.glb","oak-tree.glb","ash-tree.glb"];
+  const files=["city-building.glb","apartment-building.glb","small-apartment-building.glb"];
   const templates=await Promise.all(files.map(async file=>{
     const result=await SceneLoader.ImportMeshAsync("",import.meta.env.BASE_URL+"assets/environment/",file,scene);
     const group=new TransformNode("asset-template-"+file,scene);
@@ -304,9 +297,21 @@ async function loadEnvironmentTemplates(){
     group.setEnabled(false);
     return {file,group,height,minY:bounds.min.y};
   }));
-  buildingTemplates=templates.slice(0,3);treeTemplates=templates.slice(3);
+  buildingTemplates=templates;
+  const treeFiles=Array.from({length:8},(_,i)=>"tree-card-"+i+".glb");
+  const treeResults=await Promise.all(treeFiles.map(async file=>{
+    const result=await SceneLoader.ImportMeshAsync("",import.meta.env.BASE_URL+"assets/environment/trees/",file,scene);
+    const group=new TransformNode("alpha-tree-card-"+file,scene);
+    for(const mesh of result.meshes)if(!mesh.parent)mesh.parent=group;
+    group.computeWorldMatrix(true);
+    const bounds=group.getHierarchyBoundingVectors(true);
+    const height=Math.max(0.01,bounds.max.y-bounds.min.y);
+    group.setEnabled(false);
+    return {file,group,height,minY:bounds.min.y};
+  }));
+  treeTemplates=treeResults;
   for(const prop of props)if(prop.kind==="building"||prop.kind==="tree")applyEnvironmentAsset(prop);
-  console.info("Real city and tree GLB assets loaded:",templates.length);
+  console.info("Real city buildings and alpha-cutout tree billboards loaded:",templates.length,treeResults.length);
 }
 if(!smokeMode)loadEnvironmentTemplates().catch(error=>console.warn("Environment asset fallback:",error));
 
