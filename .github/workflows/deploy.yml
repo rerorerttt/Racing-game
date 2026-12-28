@@ -34,9 +34,8 @@ jobs:
           curl -L --fail --retry 3 "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/urban_street_01_2k.hdr" -o public/assets/sky/urban_street_01_2k.hdr
           test -s public/assets/sky/urban_street_01_2k.hdr
           mkdir -p public/assets/environment
-          curl -L --fail --retry 3 "https://mint.gg/free-3d-models/download/realistic-city-building.glb" -o public/assets/environment/city-building.glb
-          curl -L --fail --retry 3 "https://mint.gg/free-3d-models/download/modern-apartment-building.glb" -o public/assets/environment/apartment-building.glb
-          curl -L --fail --retry 3 "https://mint.gg/free-3d-models/download/small-apartment-building.glb" -o public/assets/environment/small-apartment-building.glb
+          buildings=(realistic-city-building glass-office-building modern-office-building art-deco-apartment-building small-apartment-building)
+          for building in "${buildings[@]}"; do curl -L --fail --retry 3 "https://mint.gg/free-3d-models/download/$building.glb" -o "public/assets/environment/$building.glb"; done
           mkdir -p public/assets/environment/trees
           trees=(alder-tree ash-tree catalpa-tree cork-oak-tree cottonwood-tree drooping-willow-tree elm-tree hawthorn-tree hornbeam-tree horse-chestnut-tree large-green-oak-tree linden-tree)
           for i in "${!trees[@]}"; do
