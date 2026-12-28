@@ -19,7 +19,6 @@ scene.maxSimultaneousLights=8;
 scene.clearColor=new Color4(0.52,0.68,0.79,1);
 scene.fogMode=Scene.FOGMODE_EXP2;
 scene.fogDensity=0.0015;
-{
 // HDR environment supplies a real photographic urban horizon and reflections.
 const urbanHDR=new HDRCubeTexture(import.meta.env.BASE_URL+"assets/sky/urban_street_01_2k.hdr",scene,256,false,true,false,false);
 const cloudSky=new HDRCubeTexture(import.meta.env.BASE_URL+"assets/sky/kloppenheim_06_puresky_2k.hdr",scene,256,false,true,false,false);
