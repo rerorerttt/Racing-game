@@ -27,6 +27,11 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Download Poly Haven city panorama
+        run: |
+          mkdir -p public/assets/sky
+          curl -L --fail --retry 3 "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/urban_street_01.jpg" -o public/assets/sky/urban_street_01.jpg
+          test -s public/assets/sky/urban_street_01.jpg
       - name: Stage runtime vehicle model
         run: |
           mkdir -p public/assets/cars
@@ -48,6 +53,7 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:4173/ >/dev/null
           curl --fail --silent http://127.0.0.1:4173/assets/cars/mid-engine-supercar.glb -o /dev/null
+          curl --fail --silent --head http://127.0.0.1:4173/assets/sky/urban_street_01.jpg >/dev/null
           curl --fail --silent http://127.0.0.1:4173/assets/cars/v12-grand-tourer.glb -o /dev/null
           curl --fail --silent http://127.0.0.1:4173/assets/cars/flagship-luxury-saloon.glb -o /dev/null
           curl --fail --silent http://127.0.0.1:4173/assets/cars/electric-luxury-fastback.glb -o /dev/null
