@@ -120,7 +120,7 @@ jobs:
               page.on("console",m=>{
                 const text=m.text();
                 if(m.type()==="error")errors.push(text);
-                if(text.includes("Traffic model loaded:"))trafficLoaded.push(text);
+                if(text.includes("Traffic model loaded:")||text.includes("Dedicated V12 rival loaded."))trafficLoaded.push(text);
                 if(text.includes("Real city buildings and alpha-cutout tree billboards loaded:"))environmentLoaded=true;
               });
               page.on("response",r=>{
