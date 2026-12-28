@@ -343,7 +343,7 @@ async function loadTreeSprites(){
   for(const prop of props)if(prop.kind==="tree")applyTreeSprite(prop);
 }
 async function loadEnvironmentTemplates(){
-  const files=["city-building.glb","apartment-building.glb","small-apartment-building.glb"];
+  const files=["realistic-city-building.glb","glass-office-building.glb","modern-office-building.glb","art-deco-apartment-building.glb","small-apartment-building.glb"];
   const templates=await Promise.all(files.map(async file=>{
     const result=await SceneLoader.ImportMeshAsync("",import.meta.env.BASE_URL+"assets/environment/",file,scene);
     const group=new TransformNode("asset-template-"+file,scene);
@@ -352,7 +352,7 @@ async function loadEnvironmentTemplates(){
     const bounds=group.getHierarchyBoundingVectors(true);
     const height=Math.max(0.01,bounds.max.y-bounds.min.y);
     group.setEnabled(false);
-    return {file,group,height,minY:bounds.min.y};
+    return {file,group,height,minY:bounds.min.y,width:bounds.max.x-bounds.min.x,depth:bounds.max.z-bounds.min.z};
   }));
   buildingTemplates=templates;
   await loadTreeSprites();
