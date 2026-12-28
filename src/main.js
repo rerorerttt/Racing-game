@@ -327,7 +327,7 @@ async function loadEnvironmentTemplates(){
     return {file,group,height,minY:bounds.min.y};
   }));
   buildingTemplates=templates;
-  const treeFiles=Array.from({length:8},(_,i)=>"tree-card-"+i+".glb");
+  const treeFiles=Array.from({length:4},(_,i)=>"tree-card-"+i+".glb");
   const treeResults=await Promise.all(treeFiles.map(async file=>{
     const result=await SceneLoader.ImportMeshAsync("",import.meta.env.BASE_URL+"assets/environment/trees/",file,scene);
     const group=new TransformNode("alpha-tree-card-"+file,scene);
