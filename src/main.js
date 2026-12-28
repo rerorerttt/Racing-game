@@ -1,7 +1,7 @@
 import {
   Engine, Scene, SceneLoader, Vector3, Color3, Color4, HemisphericLight,
   DirectionalLight, PointLight, MeshBuilder, StandardMaterial, DynamicTexture, FollowCamera, KeyboardEventTypes,
-  TransformNode, Mesh, VertexData, VertexBuffer, Texture, ShadowGenerator
+  TransformNode, Mesh, VertexData, VertexBuffer, Texture, HDRCubeTexture, ShadowGenerator
 } from "@babylonjs/core";
 import "@babylonjs/loaders";
 import "./style.css";
@@ -18,13 +18,16 @@ const scene=new Scene(engine);
 scene.clearColor=new Color4(0.52,0.68,0.79,1);
 scene.fogMode=Scene.FOGMODE_EXP2;
 scene.fogDensity=0.0015;
-// Real panoramic urban environment instead of a flat colour horizon.
-const skyDome=MeshBuilder.CreateSphere("panoramic-sky",{diameter:5200,segments:32},scene);
+// HDR environment supplies a real photographic urban horizon and reflections.
+const urbanHDR=new HDRCubeTexture(import.meta.env.BASE_URL+"assets/sky/urban_street_01_2k.hdr",scene,256,false,true,false,false);
+scene.environmentTexture=urbanHDR;
+scene.environmentIntensity=0.72;
+const skyDome=MeshBuilder.CreateBox("urban-skybox",{size:4800},scene);
 skyDome.isPickable=false;skyDome.infiniteDistance=true;
-const skyMat=new StandardMaterial("panoramic-sky-material",scene);
-skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.emissiveColor=Color3.White();
-skyMat.diffuseTexture=new Texture(import.meta.env.BASE_URL+"assets/sky/urban_street_01.jpg",scene,false,true,Texture.TRILINEAR_SAMPLINGMODE);
-skyMat.diffuseTexture.level=0.82;skyDome.material=skyMat;
+const skyMat=new StandardMaterial("urban-skybox-material",scene);
+skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.reflectionTexture=urbanHDR;
+skyMat.reflectionTexture.coordinatesMode=Texture.SKYBOX_MODE;
+skyMat.diffuseColor=Color3.Black();skyMat.specularColor=Color3.Black();skyDome.material=skyMat;
 
 const hemi=new HemisphericLight("sky-fill",new Vector3(0,1,0),scene);
 hemi.intensity=0.78;
