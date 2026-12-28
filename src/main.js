@@ -144,7 +144,7 @@ for(let i=0;i<SEGMENT_COUNT;i++)roadSegments.push(makeRoadSegment(i,i*SEGMENT));
 const BRANCH_LENGTH=250,BRANCH_INTERVAL=1150,BRANCH_WIDTH=6.4,BRANCH_ROWS=44;
 function branchOffsetAt(branch,z){
   const t=Math.max(0,Math.min(1,(z-branch.startZ)/BRANCH_LENGTH));
-  return branch.side*(ROAD_W/2-3.1+10*Math.sin(Math.PI*t));
+  return branch.side*14*Math.sin(Math.PI*t);
 }
 function updateBranchMesh(branch,startZ,side){
   branch.startZ=startZ;branch.side=side;
@@ -152,8 +152,8 @@ function updateBranchMesh(branch,startZ,side){
   let k=0;
   for(let r=0;r<=BRANCH_ROWS;r++){
     const t=r/BRANCH_ROWS,z=startZ+BRANCH_LENGTH*t;
-    const offset=side*(ROAD_W/2-3.1+10*Math.sin(Math.PI*t));
-    const slope=curveSlope(z)+side*10*Math.PI/BRANCH_LENGTH*Math.cos(Math.PI*t);
+    const offset=side*14*Math.sin(Math.PI*t);
+    const slope=curveSlope(z)+side*14*Math.PI/BRANCH_LENGTH*Math.cos(Math.PI*t);
     const yaw=Math.atan(slope),rightX=Math.cos(yaw),rightZ=-Math.sin(yaw);
     for(const across of [-BRANCH_WIDTH/2,BRANCH_WIDTH/2]){
       positions[k++]=curveX(z)+offset+rightX*across;
@@ -335,7 +335,7 @@ scene.onKeyboardObservable.add(info=>{
   if(info.type===KeyboardEventTypes.KEYDOWN)keys.add(k);
   if(info.type===KeyboardEventTypes.KEYUP)keys.delete(k);
 });
-let speed=0,lateralSpeed=0,steer=0,cameraMode=0,elapsed=0,paused=false;
+let speed=0,lateralSpeed=0,steer=0,cameraMode=0,elapsed=0,paused=false,routeBranch=null;
 let audioContext=null,engineTone=null,engineGain=null,skidTone=null,skidGain=null;
 let currentGear=1;
 function startAudio(){
@@ -443,19 +443,22 @@ scene.onBeforeRenderObservable.add(()=>{
   const grip=Math.max(0.35,1-speed/100);
   const desiredLateral=steer*speed*0.13;
   lateralSpeed=smooth(lateralSpeed,desiredLateral,dt*(2.2+grip*4));
-  let roadOffset=(car.position.x-curveX(car.position.z));
+  const currentZ=car.position.z;
+  let roadOffset=car.position.x-curveX(currentZ)-(routeBranch?branchOffsetAt(routeBranch,currentZ):0);
   roadOffset+=lateralSpeed*dt;
+  if(!routeBranch&&Math.abs(steer)>0.45){
+    const chosen=branchSegments.find(b=>currentZ>=b.startZ-3&&currentZ<=b.startZ+32&&Math.sign(steer)===b.side);
+    if(chosen){routeBranch=chosen;roadOffset=0;lateralSpeed=0;}
+  }
   let edge=ROAD_W/2-1.15;
-  let routeAngle=curveYaw(car.position.z);
-  const activeBranch=branchSegments.find(b=>car.position.z>=b.startZ-8&&car.position.z<=b.startZ+BRANCH_LENGTH+8);
-  if(activeBranch&&Math.sign(roadOffset)===activeBranch.side){
-    const t=Math.max(0,Math.min(1,(car.position.z-activeBranch.startZ)/BRANCH_LENGTH));
-    const branchCenter=branchOffsetAt(activeBranch,car.position.z);
-    edge=Math.max(edge,Math.abs(branchCenter)+BRANCH_WIDTH/2-1.05);
-    if(Math.abs(roadOffset-branchCenter)<BRANCH_WIDTH/2+2){
-      const branchSlope=curveSlope(car.position.z)+activeBranch.side*10*Math.PI/BRANCH_LENGTH*Math.cos(Math.PI*t);
-      routeAngle=Math.atan(branchSlope);
-    }
+  let routeAngle=curveYaw(currentZ);
+  let routeCenterOffset=0;
+  if(routeBranch){
+    const t=Math.max(0,Math.min(1,(currentZ-routeBranch.startZ)/BRANCH_LENGTH));
+    routeCenterOffset=branchOffsetAt(routeBranch,currentZ);
+    const branchSlope=curveSlope(currentZ)+routeBranch.side*14*Math.PI/BRANCH_LENGTH*Math.cos(Math.PI*t);
+    routeAngle=Math.atan(branchSlope);
+    edge=BRANCH_WIDTH/2-1.05;
   }
   if(Math.abs(roadOffset)>edge){
     roadOffset=Math.sign(roadOffset)*edge;
@@ -463,7 +466,9 @@ scene.onBeforeRenderObservable.add(()=>{
     speed=Math.max(0,speed-10*dt);
   }
   car.position.z+=speed*dt;
-  car.position.x=curveX(car.position.z)+roadOffset;
+  if(routeBranch&&car.position.z>=routeBranch.startZ+BRANCH_LENGTH){routeBranch=null;roadOffset=0;}
+  const nextCenterOffset=routeBranch?branchOffsetAt(routeBranch,car.position.z):0;
+  car.position.x=curveX(car.position.z)+nextCenterOffset+roadOffset;
   const slipYaw=Math.atan2(lateralSpeed,Math.max(5,speed))*0.55;
   car.rotation.y=routeAngle+slipYaw;
   car.rotation.z=smooth(car.rotation.z,-steer*0.045*Math.min(1,speed/20),dt*4);
@@ -506,6 +511,10 @@ scene.onBeforeRenderObservable.add(()=>{
   speedEl.textContent=String(Math.round(speed*3.6)).padStart(3,"0");
   const rpm=850+speed*72+(throttle?700:0);
   const gear=Math.max(1,Math.min(6,Math.floor(speed/11)+1));
+  const upcomingBranch=branchSegments.find(b=>b.startZ>car.position.z&&b.startZ-car.position.z<125);
+  const routeHint=document.querySelector("#route-hint");
+  routeHint.textContent=routeBranch?(routeBranch.side>0?"БОКОВОЙ МАРШРУТ":"БОКОВОЙ МАРШРУТ"):upcomingBranch?(upcomingBranch.side>0?"РАЗВИЛКА СПРАВА · D":"РАЗВИЛКА СЛЕВА · A"):"";
+  routeHint.classList.toggle("visible",Boolean(routeBranch||upcomingBranch));
   if(gear!==currentGear)currentGear=gear;
   document.querySelector("#gear").textContent=String(currentGear);
   document.querySelector("#rpm-fill").style.width=Math.min(100,(rpm/7200)*100)+"%";
