@@ -95,7 +95,7 @@ for(let i=0;i<TERRAIN_COUNT;i++){
 
 // A deterministic, continuous road centerline. All streamed segments sample this same curve.
 const ROAD_W=15.5, SEGMENT=100, SEGMENT_COUNT=14, ROWS=40, COLS=8;
-const curveX=z=>Math.sin(z*0.00072)*105+Math.sin(z*0.0019+1.2)*34+Math.sin(z*0.00024)*90;
+const curveX=z=>Math.sin(z*0.00135)*95+Math.sin(z*0.0037+1.2)*38+Math.sin(z*0.0004)*70;
 const curveSlope=z=>(curveX(z+0.5)-curveX(z-0.5));
 const curveYaw=z=>Math.atan(curveSlope(z));
 const roadSegments=[];
@@ -390,9 +390,8 @@ async function loadPlayerCar(){
     if(playerWheels.length!==4)throw new Error("The downloaded car does not expose all four wheel nodes.");
     fallback.setEnabled(false);
     const trafficSpecs=[
-      {file:"v12-grand-tourer.glb",offset:-3.7,speed:19,z:150},
-      {file:"flagship-luxury-saloon.glb",offset:3.7,speed:22,z:260},
-      {file:"electric-luxury-fastback.glb",offset:-3.7,speed:26,z:370}
+      {file:"flagship-luxury-saloon.glb",offset:-3.7,speed:22,z:190},
+      {file:"electric-luxury-fastback.glb",offset:3.7,speed:26,z:310}
     ];
     for(const spec of trafficSpecs){
       try{
@@ -408,15 +407,19 @@ async function loadPlayerCar(){
         console.info("Traffic model loaded:",spec.file);
       }catch(error){console.warn("Traffic model skipped:",spec.file,error);}
     }
-    const clone=playerModel.clone("traffic-player-clone");
-    if(clone){
-      clone.parent=null;clone.scaling.setAll(1.0);
-      const z=car.position.z+480,offset=3.7;
-      clone.position.set(curveX(z)+offset,0,z);
-      const parts=[...clone.getChildTransformNodes(true),...clone.getChildMeshes(true)];
+    // A separate V12 rival is deliberately distinct from ordinary traffic.
+    try{
+      const rivalImport=await SceneLoader.ImportMeshAsync("",base,"v12-grand-tourer.glb",scene);
+      const root=new TransformNode("rival-v12-grand-tourer",scene);
+      const parts=[...rivalImport.transformNodes,...rivalImport.meshes];
+      for(const mesh of rivalImport.meshes)if(mesh.getTotalVertices()>0)if(!smokeMode)shadowGenerator.addShadowCaster(mesh);
+      for(const node of parts)if(!node.parent)node.parent=root;
       const wheels=parts.filter(n=>/^Wheel_(FL|FR|RL|RR)$/.test(n.name));
-      traffic.push({root:clone,offset,targetOffset:offset,laneTimer:8+Math.random()*8,speed:28,wheels,isRival:true});
-    }
+      const z=car.position.z+82,offset=3.7;
+      root.position.set(curveX(z)+offset,0,z);root.rotation.y=curveYaw(z);
+      traffic.push({root,offset,targetOffset:offset,laneTimer:5,speed:34,wheels,isRival:true});
+      console.info("Dedicated V12 rival loaded.");
+    }catch(error){console.warn("V12 rival model skipped:",error);}
     console.info("Detailed game-ready supercar and traffic fleet loaded.");
   }catch(e){console.warn("GLB load failed; temporary primitive fallback remains.",e);}
 }
