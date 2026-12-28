@@ -29,8 +29,7 @@ skyDome.isPickable=false;skyDome.infiniteDistance=true;skyDome.applyFog=false;
 const skyMat=new StandardMaterial("urban-skybox-material",scene);
 skyMat.backFaceCulling=false;skyMat.disableLighting=true;skyMat.reflectionTexture=cloudSky;
 skyMat.reflectionTexture.coordinatesMode=Texture.SKYBOX_MODE;
-skyMat.diffuseColor=Color3.Black();skyMat.specularColor=Color3.Black();skyMat.emissiveColor=Color3.White();skyMat.reflectionTexture.level=1;skyDome.material=skyMat;
-}
+skyMat.diffuseColor=Color3.Black();skyMat.specularColor=Color3.Black();skyMat.emissiveColor=Color3.White();skyMat.reflectionTexture.level=0.18;skyDome.material=skyMat;
 
 const hemi=new HemisphericLight("sky-fill",new Vector3(0,1,0),scene);
 hemi.intensity=0.78;
