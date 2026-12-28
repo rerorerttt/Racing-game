@@ -1,6 +1,6 @@
 import {
   Engine, Scene, SceneLoader, Vector3, Color3, Color4, HemisphericLight,
-  DirectionalLight, PointLight, MeshBuilder, StandardMaterial, DynamicTexture, FollowCamera, KeyboardEventTypes,
+  DirectionalLight, PointLight, SpotLight, MeshBuilder, StandardMaterial, DynamicTexture, FollowCamera, KeyboardEventTypes,
   TransformNode, Mesh, VertexData, VertexBuffer, Texture, HDRCubeTexture, ShadowGenerator
 } from "@babylonjs/core";
 import "@babylonjs/loaders";
@@ -252,10 +252,8 @@ function addStreetLamp(side,z){
   if(!smokeMode)shadowGenerator.addShadowCaster(arm);
   const bulb=MeshBuilder.CreateSphere("lamp-bulb",{diameter:0.35,segments:8},scene);
   bulb.parent=root;bulb.position.set(-side*2.15,6.7,0);bulb.material=lampGlow;
-  const light=new PointLight("street-light",new Vector3(-side*2.15,6.45,0),scene);
-  light.parent=root;light.diffuse=new Color3(1,0.78,0.48);light.intensity=0;light.range=24;
   root.position.set(curveX(z)+side*(ROAD_W/2+5),0,z);root.rotation.y=curveYaw(z);
-  props.push({root,side,kind:"lamp",light});
+  props.push({root,side,kind:"lamp"});
 }
 const DISTRICT_LENGTH=9000;
 function districtAt(z){return ((z%DISTRICT_LENGTH)+DISTRICT_LENGTH)%DISTRICT_LENGTH;}
@@ -274,6 +272,10 @@ for(let z=30;z<SEGMENT*SEGMENT_COUNT;z+=40){
 
 // Player controller root: physics uses lateral offset from the curved road centerline.
 const car=new TransformNode("player-car",scene);
+const headlightLeft=new SpotLight("headlight-left",new Vector3(-0.62,0.82,1.7),new Vector3(-0.04,-0.12,1),1.08,18,scene);
+const headlightRight=new SpotLight("headlight-right",new Vector3(0.62,0.82,1.7),new Vector3(0.04,-0.12,1),1.08,18,scene);
+for(const light of [headlightLeft,headlightRight]){light.parent=car;light.diffuse=new Color3(0.78,0.86,1);light.specular=new Color3(0.8,0.88,1);light.intensity=0;light.range=105;}
+
 const fallback=new TransformNode("temporary-visual-fallback",scene);fallback.parent=car;
 const fallbackBody=MeshBuilder.CreateBox("fallback-body",{width:2,height:0.62,depth:4.2},scene);
 fallbackBody.parent=fallback;fallbackBody.position.y=0.68;fallbackBody.material=mat("fallback paint","#285c9a",0.25);
@@ -464,7 +466,8 @@ function updateLighting(dt){
   sun.direction=new Vector3(-0.45,-Math.max(0.08,sunHeight),0.28);
   sun.intensity=0.08+daylight*1.35;
   hemi.intensity=0.12+daylight*0.58;
-  for(const p of props)if(p.light){const night=1-daylight;p.light.intensity=night*2.8;p.light.range=night>0.15?28:0;}
+  const headlightPower=Math.max(0,(0.48-daylight)*3.2);headlightLeft.intensity=headlightPower;headlightRight.intensity=headlightPower;
+
   const sky=Color3.Lerp(new Color3(0.018,0.026,0.052),new Color3(0.48,0.65,0.78),daylight);
   scene.fogColor=sky;
   scene.clearColor=new Color4(sky.r,sky.g,sky.b,1);
