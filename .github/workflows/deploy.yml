@@ -43,7 +43,7 @@ jobs:
           import pathlib,zipfile
           archive=zipfile.ZipFile("/tmp/tree-impostors.zip")
           names=[n for n in archive.namelist() if n.lower().endswith(".glb")]
-          cards=[n for n in names if any(word in pathlib.PurePosixPath(n).name.lower() for word in ("card","billboard","impostor"))]
+          cards=[n for n in names if not n.startswith("farsprig-impostors-godot/") and any(word in pathlib.PurePosixPath(n).name.lower() for word in ("card","billboard","impostor"))]
           print("Tree GLBs in CC0 archive:",names)
           print("Selected alpha card models:",cards)
           if len(cards)<8: raise SystemExit("Expected eight CC0 tree billboard GLBs in the archive")
