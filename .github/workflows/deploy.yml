@@ -26,7 +26,8 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install
+        run: |
+          npm install
       - name: Download Poly Haven city panorama
         run: |
           mkdir -p public/assets/sky
@@ -38,27 +39,53 @@ jobs:
           curl -L --fail --retry 3 "https://mint.gg/free-3d-models/download/modern-apartment-building.glb" -o public/assets/environment/apartment-building.glb
           curl -L --fail --retry 3 "https://mint.gg/free-3d-models/download/small-apartment-building.glb" -o public/assets/environment/small-apartment-building.glb
           mkdir -p public/assets/environment/trees
-          curl -L --fail --retry 3 "https://www.getcarve.app/assets/collections/farsprig-tree-impostors.zip" -o /tmp/tree-impostors.zip
+          cat > /tmp/download-tree-sprites.cjs <<'JS'
+          const {chromium}=require("playwright");
+          const fs=require("fs");
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            try{
+              const page=await browser.newPage({acceptDownloads:true});
+              await page.goto("https://klamtii.itch.io/tree-sprites/purchase",{waitUntil:"domcontentloaded",timeout:30000});
+              await page.getByText("No thanks, just take me to the downloads",{exact:false}).click({timeout:20000});
+              await page.waitForTimeout(1200);
+              const links=await page.locator("a").evaluateAll(els=>els.map(a=>({text:(a.innerText||"").trim(),href:a.href})));
+              console.log("Tree sprite download page:",page.url());
+              console.log("Available download links:",JSON.stringify(links));
+              const zipLink=links.find(x=>/\.zip(?:[?#]|$)/i.test(x.href));
+              if(zipLink){
+                const response=await page.request.get(zipLink.href);
+                if(!response.ok())throw new Error("Tree sprite ZIP returned HTTP "+response.status());
+                await fs.promises.writeFile("/tmp/tree-sprites.zip",await response.body());
+              }else{
+                const downloadPromise=page.waitForEvent("download",{timeout:20000});
+                await page.getByText(/Download/i).first().click({timeout:10000});
+                const download=await downloadPromise;
+                await download.saveAs("/tmp/tree-sprites.zip");
+              }
+              console.log("Downloaded tree sprite archive.");
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exit(1);});
+          JS
+          node /tmp/download-tree-sprites.cjs
           python - <<'PY'
           import pathlib,zipfile
-          archive=zipfile.ZipFile("/tmp/tree-impostors.zip")
-          names=[n for n in archive.namelist() if n.lower().endswith(".glb")]
-          cards=[n for n in names if not n.startswith("farsprig-impostors-godot/") and any(species in pathlib.PurePosixPath(n).name.lower() for species in ("amber-maple-cross-card","azure-fir-cross-card"))]
-          print("Tree GLBs in CC0 archive:",names)
-          print("Selected alpha card models:",cards)
-          if len(cards)<2: raise SystemExit("Expected two CC0 green crossed alpha-tree cards in the archive")
+          archive=zipfile.ZipFile("/tmp/tree-sprites.zip")
+          pngs=[n for n in archive.namelist() if n.lower().endswith(".png") and not n.startswith("__MACOSX/")]
+          print("PNG tree sprites in archive:",pngs)
+          if len(pngs)<20: raise SystemExit("Expected at least 20 transparent tree sprite PNGs")
           out=pathlib.Path("public/assets/environment/trees")
-          for i,name in enumerate(cards[:2]):
+          for i,name in enumerate(pngs[:30]):
               data=archive.read(name)
-              if data[:4]!=b"glTF": raise SystemExit("Invalid GLB: "+name)
-              (out/("tree-card-"+str(i)+".glb")).write_bytes(data)
-          print("Staged two green crossed alpha-cutout tree cards")
+              if data[:8]!=b"\x89PNG\r\n\x1a\n": raise SystemExit("Invalid PNG: "+name)
+              (out/("tree-sprite-"+str(i)+".png")).write_bytes(data)
+          print("Staged",min(len(pngs),30),"tree sprite PNGs")
           PY
           test -s public/assets/environment/city-building.glb
           test -s public/assets/environment/apartment-building.glb
           test -s public/assets/environment/small-apartment-building.glb
           test -s public/assets/sky/cloud_layers_2k.hdr
-          for i in {0..1}; do test -s "public/assets/environment/trees/tree-card-$i.glb"; done
+          for i in {0..29}; do test -s "public/assets/environment/trees/tree-sprite-$i.png"; done
       - name: Stage runtime vehicle model
         run: |
           mkdir -p public/assets/cars
@@ -83,7 +110,7 @@ jobs:
           curl --fail --silent --head http://127.0.0.1:4173/assets/sky/urban_street_01_2k.hdr >/dev/null
           for asset in city-building apartment-building small-apartment-building; do curl --fail --silent --head "http://127.0.0.1:4173/assets/environment/$asset.glb" >/dev/null; done
           curl --fail --silent --head http://127.0.0.1:4173/assets/sky/cloud_layers_2k.hdr >/dev/null
-          for i in {0..1}; do curl --fail --silent --head "http://127.0.0.1:4173/assets/environment/trees/tree-card-$i.glb" >/dev/null; done
+          for i in {0..29}; do curl --fail --silent --head "http://127.0.0.1:4173/assets/environment/trees/tree-sprite-$i.png" >/dev/null; done
           curl --fail --silent http://127.0.0.1:4173/assets/cars/v12-grand-tourer.glb -o /dev/null
           curl --fail --silent http://127.0.0.1:4173/assets/cars/flagship-luxury-saloon.glb -o /dev/null
           curl --fail --silent http://127.0.0.1:4173/assets/cars/electric-luxury-fastback.glb -o /dev/null
@@ -115,7 +142,7 @@ jobs:
             try{
               const page=await browser.newPage({viewport:{width:960,height:540}});
               page.setDefaultTimeout(10000);
-              const errors=[],trafficLoaded=[],models={},audioFiles={};let environmentLoaded=false;
+              const errors=[],trafficLoaded=[],models={},audioFiles={},treeSprites={};let environmentLoaded=false;
               page.on("pageerror",e=>errors.push(String(e)));
               page.on("console",m=>{
                 const text=m.text();
@@ -127,6 +154,7 @@ jobs:
                 const url=r.url();
                 if(url.endsWith(".glb"))models[url.split("/").pop()]=r.status();
                 if(url.endsWith(".wav"))audioFiles[url.split("/").pop()]=r.status();
+                if(url.includes("tree-sprite-")&&url.endsWith(".png"))treeSprites[url.split("/").pop()]=r.status();
               });
               await page.goto("http://127.0.0.1:4173/?smoke=1",{waitUntil:"domcontentloaded",timeout:30000});
               console.log("Game page opened.");
@@ -147,11 +175,13 @@ jobs:
               const expected=["mid-engine-supercar.glb","v12-grand-tourer.glb","flagship-luxury-saloon.glb","electric-luxury-fastback.glb"];
               console.log("Model responses:",JSON.stringify(models));
               console.log("Traffic model logs:",JSON.stringify(trafficLoaded));
+              console.log("Tree sprite responses:",JSON.stringify(treeSprites));
               console.log("Speed after throttle:",speed,"km/h; loading hidden:",loadingHidden);
               console.log("Browser errors:",JSON.stringify(errors));
               if(expected.some(name=>models[name]!==200))throw new Error("One or more vehicle GLBs did not load successfully.");
               if(trafficLoaded.length<3)throw new Error("Not all distinct traffic vehicles finished loading.");
               if(!environmentLoaded)throw new Error("Real building and alpha-tree environment assets did not finish loading.");
+              if(Object.keys(treeSprites).length<20||Object.values(treeSprites).some(status=>status!==200))throw new Error("Transparent tree sprite textures did not all load.");
               if(!loadingHidden)throw new Error("Scene did not finish loading.");
               if(errors.length)throw new Error("Browser errors: "+errors.join(" | "));
               if(speed<=0)throw new Error("The vehicle did not respond to keyboard throttle.");
