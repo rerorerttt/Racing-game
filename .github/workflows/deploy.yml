@@ -92,9 +92,9 @@ jobs:
               console.log("Traffic loading wait complete.");
               await page.locator("#renderCanvas").click({timeout:5000});
               console.log("Canvas focused.");
-              await page.keyboard.down("ArrowUp");
+              await page.evaluate(()=>window.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowUp",bubbles:true})));
               await page.waitForTimeout(1800);
-              await page.keyboard.up("ArrowUp");
+              await page.evaluate(()=>window.dispatchEvent(new KeyboardEvent("keyup",{key:"ArrowUp",bubbles:true})));
               await page.waitForTimeout(500);
               const speed=Number(await page.locator("#speed").innerText());
               const loadingHidden=await page.locator("#loading").evaluate(e=>e.classList.contains("hidden"));
